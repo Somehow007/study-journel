@@ -68,3 +68,5 @@
 - 2026-11-16 | 生产账密重置：admin→somehow + 新密码（owner 指定，user_id 不变、数据无损；旧 session 全部踢下线；操作前 journal-server backup）；登录+数据接口冒烟通过 | → 无（运维操作）
 - 2026-11-16 | 时光页手机端左贴边修复：.nb-memory padding-left:0（桌面时间线对齐）源序在移动断点之后未被重置，移动端内容贴左边框；移动 media block 补回 20px，shot.mjs MOBILE 补 memory 防再漏；390px 实测 padding/边界 0→20px、1440 桌面不变，verify 全绿 | → c758a6a
 - 2026-11-16 | 时光页手机端左边距修复上线：git push（c758a6a+d699f3d）+ deploy.sh --skip-go 纯前端部署（旧前端已自动备份 journal.bak-*）；服务器 /var/www/journal 已含 .nb-memory{padding-left:20px}，API health 正常 | → c758a6a
+- 2026-12-01 | 完成/学习/目标表单数字输入改提交时校验（可清空、一位数可直填、范围/整数提醒），感想横线纸三行边界与滚动对齐修复 | → `.trellis/tasks/archive/2026-12/12-01-completion-input-note-lines/prd.md`
+- 2026-12-01 | 修复 `TestSearchStreakStats` 月初 flake：stats 查询 period 对齐 entry 所在的昨天月份 | → `apps/server/internal/httpapi/journal_test.go`

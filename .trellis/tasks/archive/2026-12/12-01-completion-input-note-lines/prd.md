@@ -1,0 +1,36 @@
+# 12-01-completion-input-note-lines — 完成弹层数字输入与感想横线纸边界修复
+
+## 问题 / 目标
+
+owner 实用后反馈两个痛点：
+
+1. 「记下完成」弹层里的数字输入（完成数量、时长 h/m）在 `onChange` 中立即 `parseInt(...) || 默认值` 并 clamp，导致无法把预填数字清空；想输入一位数必须先绕开被强制回填的值。目标：输入过程允许为空，提交时再做必填/范围校验并提示。
+2. 感想输入使用 `.nb-note` 横线纸样式，但内容到约三行后下划线视觉消失/错位，缺少边界处理。目标：多行输入时横线持续、对齐，溢出滚动或增高行为明确。
+
+同类强制锁定数字输入也存在于 `LearningFormModal`（时长 h/m）与 `GoalFormModal`（目标数量），属于同一输入关注点，一并修复。
+
+## 消费点（命中 AGENTS §2 时必填）
+
+- 未命中数据模型 / 鉴权 / 契约 / 部署 / 依赖变更；`journal-b.css` 属组件层样式，不改主题 token 与 `index.css` 别名。
+- 影响面初判：`apps/web/src/components/GoalCompleteSheet.tsx`、`apps/web/src/components/LearningFormModal.tsx`、`apps/web/src/components/GoalFormModal.tsx`、`apps/web/src/lib/numberInput.ts`、`apps/web/src/lib/numberInput.test.ts`、`apps/web/src/styles/journal-b.css`。
+
+## 方案
+
+1. 数字输入本地状态改为字符串，输入阶段不强制回填；提交时统一解析、校验并提示。
+2. 必填数量为空或 `<1` 时拒绝提交并提示；可选时长空值按 0 处理，勾选同步学习条目且总时长 `<1` 时沿用现有提示；时长字段的 0 分量用空值 + placeholder 表达，避免无谓预填。
+3. 检查 `.nb-note` 在 textarea 滚动/多行时的背景附着与高度约束，做最小 CSS 修复，保证三行及以上横线仍存在且不错乱。
+4. 用 Playwright 交互探针验证：数字可清空、可直接输入一位数、空必填提交有错误提示、感想三行以上仍有下划线；再跑 `./scripts/verify.sh` 与视觉截图检查。
+
+## 验收
+
+- `./scripts/verify.sh`
+- 完成弹层/学习记录弹层交互探针通过；1440 与 390 截图检查无 pageerror、无横向溢出。
+
+## Resolution
+
+2026-12-01 完成。
+
+- 数字输入：`GoalCompleteSheet`（完成数量、时长 h/m）、`LearningFormModal`（时长 h/m）、`GoalFormModal`（目标数量）统一改为受控字符串 + `parseIntegerInput` 提交时解析；输入过程可清空，数量/时长按服务端边界校验并在表单内提示。完成弹层时长为可选，0 分量默认空白 + `placeholder="0"`；学习记录小时 0 同样空白，分钟仍默认 30。为避开 `type=number` 原生约束抢先拦截自定义提示，输入改 `type="text" inputMode="numeric"`。
+- 感想横线纸：`.nb-note-input` 高度改为 90px（30px 行高 × 3），`textarea.nb-note` 使用 `background-attachment: local`；三行刚好完整显示，超过三行滚动时横线跟随内容不错位。
+- 验证：`pnpm -F web test` 57/57；Playwright 交互探针两轮通过（清空/一位数/空必填提醒/范围与整数校验/真实保存 5 题与 5 分钟/零 pageerror）；长段自动换行到 5 行截图确认横线仍对齐；完成弹层 1440/390 截图确认错误提示与三行横线；`./scripts/visual.sh today,learn-form,goal-form` 零 pageerror、零横向溢出并目检；`./scripts/verify.sh` 全绿。
+- 验证附发现（独立小修）：`TestSearchStreakStats` 在每月 1 日失败，因为条目造在昨天却查今天所在月；已把 stats 查询 period 改为 entry 所在的昨天月份。
