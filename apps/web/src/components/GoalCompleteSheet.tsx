@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { X } from 'lucide-react';
 import Sheet, { useSheetClose } from './ui/Sheet';
 import { Pressable } from './ui/Pressable';
+import { parseIntegerInput } from '../lib/numberInput';
 
 export interface GoalCompleteValues {
   quantity?: number;
@@ -46,19 +47,42 @@ export default function GoalCompleteSheet({
   onConfirm,
   onClose,
 }: GoalCompleteSheetProps) {
-  const [quantity, setQuantity] = useState(defaultQuantity > 0 ? defaultQuantity : 1);
-  const [hours, setHours] = useState(defaultDurationMin ? Math.floor(defaultDurationMin / 60) : 0);
-  const [minutes, setMinutes] = useState(defaultDurationMin ? defaultDurationMin % 60 : 0);
+  const [quantity, setQuantity] = useState(String(defaultQuantity > 0 ? defaultQuantity : 1));
+  const defaultHours = Math.floor(defaultDurationMin / 60);
+  const defaultMinutes = defaultDurationMin % 60;
+  const [hours, setHours] = useState(defaultHours ? String(defaultHours) : '');
+  const [minutes, setMinutes] = useState(defaultMinutes ? String(defaultMinutes) : '');
   const [note, setNote] = useState(defaultNote);
   const [createEntry, setCreateEntry] = useState(false);
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
-  const durationMin = hours * 60 + minutes;
+  const quantityNum = parseIntegerInput(quantity);
+  const hoursNum = parseIntegerInput(hours);
+  const minutesNum = parseIntegerInput(minutes);
+  const durationMin = (hoursNum ?? 0) * 60 + (minutesNum ?? 0);
 
   const handleSubmit = async () => {
-    if (mode === 'count' && quantity < 1) {
-      setError('完成数量至少为 1');
+    if (mode === 'count') {
+      if (!quantity.trim()) {
+        setError('请填写完成数量');
+        return;
+      }
+      if (quantityNum == null || quantityNum < 1 || quantityNum > 100000) {
+        setError('完成数量需为 1–100000 的整数');
+        return;
+      }
+    }
+    if ((hours.trim() && hoursNum == null) || (hoursNum ?? 0) < 0 || (hoursNum ?? 0) > 24) {
+      setError('小时需为 0–24 的整数');
+      return;
+    }
+    if ((minutes.trim() && minutesNum == null) || (minutesNum ?? 0) < 0 || (minutesNum ?? 0) > 59) {
+      setError('分钟需为 0–59 的整数');
+      return;
+    }
+    if (durationMin > 1440) {
+      setError('时长不能超过 24 小时');
       return;
     }
     if (createEntry && durationMin < 1) {
@@ -69,7 +93,7 @@ export default function GoalCompleteSheet({
     setSubmitting(true);
     try {
       await onConfirm({
-        quantity: mode === 'count' ? quantity : undefined,
+        quantity: mode === 'count' ? (quantityNum ?? undefined) : undefined,
         durationMin: durationMin >= 1 ? durationMin : undefined,
         note: note.trim() || undefined,
         createEntry,
@@ -92,10 +116,13 @@ export default function GoalCompleteSheet({
               今天完成了多少{unit ? `（${unit}）` : ''}
             </label>
             <input
-              type="number"
-              min={1}
+              type="text"
+              inputMode="numeric"
               value={quantity}
-              onChange={(e) => setQuantity(Math.max(1, parseInt(e.target.value, 10) || 1))}
+              onChange={(e) => {
+                setQuantity(e.target.value);
+                setError('');
+              }}
               className="nb-field num mb-4"
             />
           </>
@@ -104,23 +131,29 @@ export default function GoalCompleteSheet({
         <label className="nb-flab">时长（可选）</label>
         <div className="mb-4 flex items-center gap-2">
           <input
-            type="number"
-            min={0}
-            max={24}
+            type="text"
+            inputMode="numeric"
             value={hours}
-            onChange={(e) => setHours(Math.max(0, Math.min(24, parseInt(e.target.value, 10) || 0)))}
+            onChange={(e) => {
+              setHours(e.target.value);
+              setError('');
+            }}
             className="nb-field num nb-dur"
             aria-label="小时"
+            placeholder="0"
           />
           <span className="nb-dur-unit">h</span>
           <input
-            type="number"
-            min={0}
-            max={59}
+            type="text"
+            inputMode="numeric"
             value={minutes}
-            onChange={(e) => setMinutes(Math.max(0, Math.min(59, parseInt(e.target.value, 10) || 0)))}
+            onChange={(e) => {
+              setMinutes(e.target.value);
+              setError('');
+            }}
             className="nb-field num nb-dur"
             aria-label="分钟"
+            placeholder="0"
           />
           <span className="nb-dur-unit">m</span>
         </div>
@@ -138,7 +171,10 @@ export default function GoalCompleteSheet({
           <input
             type="checkbox"
             checked={createEntry}
-            onChange={(e) => setCreateEntry(e.target.checked)}
+            onChange={(e) => {
+              setCreateEntry(e.target.checked);
+              setError('');
+            }}
             className="h-4 w-4"
             style={{ accentColor: 'var(--brand)' }}
           />

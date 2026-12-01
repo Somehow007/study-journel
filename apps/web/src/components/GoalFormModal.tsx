@@ -8,6 +8,7 @@ import { useApp } from '../context/AppContext';
 import type { GoalSummary, GoalType } from '../lib/types/api';
 import Sheet, { useSheetClose } from './ui/Sheet';
 import { Pressable } from './ui/Pressable';
+import { parseIntegerInput } from '../lib/numberInput';
 
 interface GoalFormModalProps {
   period: string;
@@ -55,19 +56,24 @@ export default function GoalFormModal({ period, initial, onClose, onSubmit }: Go
   const editing = initial != null;
   const [type, setType] = useState<GoalType>(initial?.type ?? 'COUNT');
   const [title, setTitle] = useState(initial?.title ?? '');
-  const [targetValue, setTargetValue] = useState(initial?.targetValue ?? 300);
+  const [targetValue, setTargetValue] = useState(String(initial?.targetValue ?? 300));
   const [unit, setUnit] = useState(initial ? (initial.unit ?? '') : '词');
   const [subjectChoice, setSubjectChoice] = useState(initial?.subjectId ?? NO_SUBJECT);
   const [color, setColor] = useState(initial?.color ?? SUBJECT_COLORS[0]);
   const [colorTouched, setColorTouched] = useState(false);
   const [note, setNote] = useState(initial?.note ?? '');
+  const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
   const subjectId = subjectChoice === NO_SUBJECT ? '' : subjectChoice;
+  const targetValueNum = parseIntegerInput(targetValue);
 
   const preview = useMemo(
-    () => (type === 'COUNT' ? previewCountSplit(targetValue, period, weekStartsOn) : null),
-    [type, targetValue, period, weekStartsOn],
+    () =>
+      type === 'COUNT' && targetValueNum != null && targetValueNum > 0
+        ? previewCountSplit(targetValueNum, period, weekStartsOn)
+        : null,
+    [type, targetValueNum, period, weekStartsOn],
   );
 
   const handleSubjectChange = (id: string) => {
@@ -86,7 +92,17 @@ export default function GoalFormModal({ period, initial, onClose, onSubmit }: Go
 
   const handleSubmit = async () => {
     if (!title.trim()) return;
-    if (type === 'COUNT' && (!targetValue || targetValue < 1)) return;
+    if (type === 'COUNT') {
+      if (!targetValue.trim()) {
+        setError('请填写目标数量');
+        return;
+      }
+      if (targetValueNum == null || targetValueNum < 1 || targetValueNum > 1000000) {
+        setError('目标数量需为 1–1000000 的整数');
+        return;
+      }
+    }
+    setError('');
     setSubmitting(true);
     try {
       await onSubmit({
@@ -94,7 +110,7 @@ export default function GoalFormModal({ period, initial, onClose, onSubmit }: Go
         period,
         title: title.trim(),
         type,
-        targetValue: type === 'COUNT' ? targetValue : undefined,
+        targetValue: type === 'COUNT' ? (targetValueNum ?? undefined) : undefined,
         unit: type === 'COUNT' ? unit.trim() || '个' : undefined,
         subjectId: subjectId || undefined,
         color: !editing || colorTouched ? color : undefined,
@@ -132,7 +148,10 @@ export default function GoalFormModal({ period, initial, onClose, onSubmit }: Go
                 key={value}
                 type="button"
                 className={`nb-chip${type === value ? ' on' : ''}`}
-                onClick={() => setType(value)}
+                onClick={() => {
+                  setType(value);
+                  setError('');
+                }}
               >
                 {label}
               </button>
@@ -153,10 +172,13 @@ export default function GoalFormModal({ period, initial, onClose, onSubmit }: Go
             <div>
               <label className="nb-flab">目标数量</label>
               <input
-                type="number"
-                min={1}
+                type="text"
+                inputMode="numeric"
                 value={targetValue}
-                onChange={(e) => setTargetValue(Math.max(1, parseInt(e.target.value, 10) || 1))}
+                onChange={(e) => {
+                  setTargetValue(e.target.value);
+                  setError('');
+                }}
                 className="nb-field num"
               />
             </div>
@@ -232,6 +254,12 @@ export default function GoalFormModal({ period, initial, onClose, onSubmit }: Go
             />
           ))}
         </div>
+
+        {error && (
+          <p className="mb-3 text-[12px]" style={{ color: 'var(--danger)' }}>
+            {error}
+          </p>
+        )}
 
         <div className="flex justify-end gap-2">
           <SheetCancel />

@@ -4,6 +4,7 @@ import { SUBJECT_COLORS } from '../lib/constants';
 import type { Entry, Subject } from '../lib/types/api';
 import Sheet, { useSheetClose } from './ui/Sheet';
 import { Pressable } from './ui/Pressable';
+import { parseIntegerInput } from '../lib/numberInput';
 
 /** 表单产出：已有科目 → subjectId；新建科目 → newSubjectName/newSubjectColor（由页面先建科目再建条目） */
 export interface EntryDraft {
@@ -50,21 +51,41 @@ export default function LearningFormModal({ item, subjects, onConfirm, onClose }
   const [newSubjectName, setNewSubjectName] = useState('');
   const [newSubjectColor, setNewSubjectColor] = useState(SUBJECT_COLORS[0]);
   const [title, setTitle] = useState(item?.title ?? '');
-  const [hours, setHours] = useState(item ? Math.floor(item.durationMin / 60) : 0);
-  const [minutes, setMinutes] = useState(item ? item.durationMin % 60 : 30);
+  const initialHours = item ? Math.floor(item.durationMin / 60) : 0;
+  const initialMinutes = item ? item.durationMin % 60 : 30;
+  const [hours, setHours] = useState(initialHours ? String(initialHours) : '');
+  const [minutes, setMinutes] = useState(initialMinutes ? String(initialMinutes) : '');
   const [note, setNote] = useState(item?.note ?? '');
   const [durationError, setDurationError] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
   const isNewSubject = subjectChoice === NEW_SUBJECT;
-  const durationMin = hours * 60 + minutes;
+  const hoursNum = parseIntegerInput(hours);
+  const minutesNum = parseIntegerInput(minutes);
+  const durationMin = (hoursNum ?? 0) * 60 + (minutesNum ?? 0);
   const modalTitle = item ? '编辑学习记录' : '补一条学习';
   const subjectReady = isNewSubject ? newSubjectName.trim().length > 0 : subjectChoice.length > 0;
 
   const handleSubmit = async () => {
     if (!subjectReady) return;
+    if ((hours.trim() && hoursNum == null) || (hoursNum ?? 0) < 0 || (hoursNum ?? 0) > 24) {
+      setDurationError('小时需为 0–24 的整数');
+      return;
+    }
+    if ((minutes.trim() && minutesNum == null) || (minutesNum ?? 0) < 0 || (minutesNum ?? 0) > 59) {
+      setDurationError('分钟需为 0–59 的整数');
+      return;
+    }
+    if (!hours.trim() && !minutes.trim()) {
+      setDurationError('请填写时长');
+      return;
+    }
     if (durationMin < 1) {
       setDurationError('时长至少 1 分钟');
+      return;
+    }
+    if (durationMin > 1440) {
+      setDurationError('时长不能超过 24 小时');
       return;
     }
     setDurationError('');
@@ -84,8 +105,8 @@ export default function LearningFormModal({ item, subjects, onConfirm, onClose }
   };
 
   const applyPreset = (h: number, m: number) => {
-    setHours(h);
-    setMinutes(m);
+    setHours(h ? String(h) : '');
+    setMinutes(m ? String(m) : '');
     setDurationError('');
   };
 
@@ -158,29 +179,29 @@ export default function LearningFormModal({ item, subjects, onConfirm, onClose }
         <label className="nb-flab">时长</label>
         <div className="mb-2 flex items-center gap-2">
           <input
-            type="number"
-            min="0"
-            max="24"
+            type="text"
+            inputMode="numeric"
             value={hours}
             onChange={(e) => {
-              setHours(Math.max(0, Math.min(24, parseInt(e.target.value) || 0)));
+              setHours(e.target.value);
               setDurationError('');
             }}
             className="nb-field num nb-dur"
             aria-label="小时"
+            placeholder="0"
           />
           <span className="nb-dur-unit">h</span>
           <input
-            type="number"
-            min="0"
-            max="59"
+            type="text"
+            inputMode="numeric"
             value={minutes}
             onChange={(e) => {
-              setMinutes(Math.max(0, Math.min(59, parseInt(e.target.value) || 0)));
+              setMinutes(e.target.value);
               setDurationError('');
             }}
             className="nb-field num nb-dur"
             aria-label="分钟"
+            placeholder="0"
           />
           <span className="nb-dur-unit">m</span>
           <span className="ml-3 flex gap-2">
@@ -215,7 +236,7 @@ export default function LearningFormModal({ item, subjects, onConfirm, onClose }
           <SheetCancel />
           <button
             type="submit"
-            disabled={!subjectReady || durationMin < 1 || submitting}
+            disabled={!subjectReady || submitting}
             className="nb-btn p"
           >
             {submitting ? '保存中…' : item ? '保存' : '记下'}
