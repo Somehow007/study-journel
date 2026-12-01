@@ -71,3 +71,4 @@
 - 2026-12-01 | 完成/学习/目标表单数字输入改提交时校验（可清空、一位数可直填、范围/整数提醒），感想横线纸三行边界与滚动对齐修复 | → `.trellis/tasks/archive/2026-12/12-01-completion-input-note-lines/prd.md`
 - 2026-12-01 | 修复 `TestSearchStreakStats` 月初 flake：stats 查询 period 对齐 entry 所在的昨天月份 | → `apps/server/internal/httpapi/journal_test.go`
 - 2026-12-01 | 12-01 数字输入/横线纸专项走查：完成弹层三消费点+学习/目标表单 64 项断言全过，亮暗/移动/小屏横线纸目检通过；补 strict 十进制整数校验（1e2/0x10/0b10 拒绝） | → `.trellis/tasks/archive/2026-12/12-01-completion-input-note-lines/prd.md`
+- 2026-12-01 | 12-01 数字输入/感想横线纸修复上线：push 6 commit + deploy.sh --skip-go 纯前端部署（旧前端自动备份 journal.bak-*）；journal.service 未重启仍 active，公网 /journal 200、auth/me 401、静态产物含 90px/local/strict 校验，生产数据未动 | → `.trellis/tasks/archive/2026-12/12-01-completion-input-note-lines/prd.md`

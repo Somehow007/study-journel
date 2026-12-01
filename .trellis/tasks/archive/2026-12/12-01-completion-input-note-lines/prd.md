@@ -45,3 +45,25 @@ owner 要求「走查一下」后，在一次性临时库 + 概念稿同款种�
 - `visual.sh today,plan,goal,learn-form,goal-form` 零 pageerror / 零横向溢出，并目检 learn-form/goal-form 桌面与手机截图。
 - 走查新发现 1 个边界并已修：`type="text"` 后 `Number()` 会把 `1e2` 当 100、`0x10` 当 16、`0b10` 当 2。`parseIntegerInput` 已改为只接受十进制整数字符串，补 3 条单测；UI 复验三种输入均提示「完成数量需为 1–100000 的整数」且不发请求。修复 commit：`f186138`。
 - 走查后 `./scripts/verify.sh` 全绿。仍未 push、未部署。
+
+## 部署方案（2026-12-01）
+
+owner 明确要求「如果没问题部署上线」。本次上线只发布前端产物，原因与边界如下：
+
+- 待发布 commit：`263fe26`、`82f9b44`、`ce6860a`、`1e8f48f`、`f186138`、`e238dea`。运行时代码变化仅在 `apps/web`；`apps/server/internal/httpapi/journal_test.go` 是测试 flake 修复，不改变服务端二进制行为。
+- 无数据模型、迁移、API 契约、鉴权、nginx、systemd、依赖变更；不重启 `journal.service`，不写生产业务数据。
+- 部署方式：先 `git push origin main` 保持远端一致，再用 owner 预设的 SSH 目标执行 `JOURNAL_SERVER=<目标> ./deploy/deploy.sh --skip-go`；SSH 目标按约定不写入仓库/文档。
+- 备份/回滚：`deploy.sh --skip-go` 推前端前自动打包 `/var/www/journal` 为 `/var/www/journal.bak-<ts>.tar.gz`；若冒烟失败，按 `deploy/CUTOVER.md` R3 还原最新 tar 包并恢复 owner/权限。因不动后端与数据库，无需数据库回滚。
+- 上线前检查：工作区只剩 owner 既有未提交文件；`./scripts/verify.sh` 已全绿；确认 6 个待 push commit 清单与上述一致。
+- 上线后冒烟（均为只读）：服务器本地 `127.0.0.1:8090/api/health` 200；公网 `/journal/` 200；公网 `/journal/api/v1/auth/me` 未登录 401 JSON；服务器 `/var/www/journal` 静态产物中可见 `.nb-note-input` 90px 与 `background-attachment: local`；必要时抽查构建 JS 中十进制整数正则。
+- 冒烟不写生产数据、不登录修改内容；若前端静态产物缺失或接口异常，立即停止并回滚前端 tar 包。
+
+## 部署结果（2026-12-01）
+
+已按上面方案上线，纯前端部署，未重启 Go 服务、未写生产业务数据。
+
+- `git push origin main`：`34aa36a..e238dea`（6 个 commit）。
+- `deploy.sh --skip-go` 成功：生产构建 `VITE_API_BASE=/journal/api`；产物 `index-Ckzy8RsK.js` + `index-C51F66Qj.css`；服务器 `/var/www/journal` 当前 4 个文件。推前自动备份旧前端为 `/var/www/journal.bak-20261201-200729.tar.gz`。
+- 冒烟：`journal.service=active`；服务器本地 `127.0.0.1:8090/api/health` 返回 `{"code":"0","data":{"ok":true}}`；公网 `/journal/` 200；公网两个静态资产均 200；未登录 `/journal/api/v1/auth/me` 返回 401 `UNAUTHORIZED`。
+- 产物核对：服务器 CSS 含 `.nb-note-input{height:90px;min-height:90px` 与 `textarea.nb-note{background-attachment:local`；公网 JS 含 `isSafeInteger`、十进制整数正则与中文校验文案。
+- 未触发回滚；生产数据库未动。
