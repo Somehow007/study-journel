@@ -361,7 +361,7 @@ func TestSearchStreakStats(t *testing.T) {
 		t.Fatalf("streak = %v", st)
 	}
 	// month stats
-	period := domain.PeriodOf(today)
+	period := domain.PeriodOf(yesterday)
 	rec = doJSON(t, h, "GET", "/api/v1/stats/month?period="+period, "", cookie)
 	ms := data(t, rec.Body.String())
 	if ms["totalMin"].(float64) != 45 || ms["entryCount"].(float64) != 1 {
