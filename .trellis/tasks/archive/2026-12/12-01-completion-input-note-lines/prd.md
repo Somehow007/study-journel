@@ -34,3 +34,14 @@ owner 实用后反馈两个痛点：
 - 感想横线纸：`.nb-note-input` 高度改为 90px（30px 行高 × 3），`textarea.nb-note` 使用 `background-attachment: local`；三行刚好完整显示，超过三行滚动时横线跟随内容不错位。
 - 验证：`pnpm -F web test` 57/57；Playwright 交互探针两轮通过（清空/一位数/空必填提醒/范围与整数校验/真实保存 5 题与 5 分钟/零 pageerror）；长段自动换行到 5 行截图确认横线仍对齐；完成弹层 1440/390 截图确认错误提示与三行横线；`./scripts/visual.sh today,learn-form,goal-form` 零 pageerror、零横向溢出并目检；`./scripts/verify.sh` 全绿。
 - 验证附发现（独立小修）：`TestSearchStreakStats` 在每月 1 日失败，因为条目造在昨天却查今天所在月；已把 stats 查询 period 改为 entry 所在的昨天月份。
+
+## 走查补记（2026-12-01）
+
+owner 要求「走查一下」后，在一次性临时库 + 概念稿同款种子上补做专项走查：
+
+- 覆盖完成弹层全部消费点：今日页 COUNT/TASK、计划页 TASK、目标详情 COUNT 盖章编辑与 CHECKLIST 任务；同时覆盖学习记录新增/编辑、目标新建/编辑、日记长文滚动与时光页静态横线纸回归。
+- 专项探针 64 项断言全过、零 pageerror：数量/小时/分钟可清空；空必填、小数、0/超上限、超过 24h、勾选同步但无时长均表单内拒绝且不发写请求；清空后直接输入一位数可真实保存；COUNT `createEntry` 生成 5 分钟条目、TASK 生成 7 分钟条目；编辑 60 分钟记录显示 `1h/空 m`，编辑 150 分钟记录显示 `2h/30m`；目标新建/编辑一位数均可保存。
+- 横线纸：三行实测 `clientHeight=90 / scrollHeight=90`；手动五行 `scrollHeight=150 / scrollTop=60`；移动端长段自动换行 `scrollHeight=120 / scrollTop=30`；均为 30px 整数倍且 `background-attachment: local`。已逐张目检桌面三行/五行滚动、移动端亮暗、小屏 390×667 与 360×740、自动换行、日记长文滚动截图，横线跟随内容且第三行底线完整；无横向溢出。
+- `visual.sh today,plan,goal,learn-form,goal-form` 零 pageerror / 零横向溢出，并目检 learn-form/goal-form 桌面与手机截图。
+- 走查新发现 1 个边界并已修：`type="text"` 后 `Number()` 会把 `1e2` 当 100、`0x10` 当 16、`0b10` 当 2。`parseIntegerInput` 已改为只接受十进制整数字符串，补 3 条单测；UI 复验三种输入均提示「完成数量需为 1–100000 的整数」且不发请求。修复 commit：`f186138`。
+- 走查后 `./scripts/verify.sh` 全绿。仍未 push、未部署。
