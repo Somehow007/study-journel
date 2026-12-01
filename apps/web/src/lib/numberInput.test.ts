@@ -16,6 +16,9 @@ describe('parseIntegerInput', () => {
   it('拒绝小数、非数字与不安全的超大整数', () => {
     expect(parseIntegerInput('1.5')).toBeNull();
     expect(parseIntegerInput('abc')).toBeNull();
+    expect(parseIntegerInput('1e2')).toBeNull();
+    expect(parseIntegerInput('0x10')).toBeNull();
+    expect(parseIntegerInput('0b10')).toBeNull();
     expect(parseIntegerInput('9007199254740993')).toBeNull();
   });
 });
