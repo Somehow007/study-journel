@@ -320,6 +320,9 @@ button.nb-todo:active {
 .nb-note .nb-ph {
   color: var(--ink-faint);
 }
+textarea.nb-note {
+  background-attachment: local;
+}
 
 /* ---------- 状态选择（文字排 + 红圈） ---------- */
 .nb-states {
@@ -1257,7 +1260,8 @@ button.nb-swatch:active {
 }
 /* 备注横线纸输入 */
 .nb-note-input {
-  min-height: 88px;
+  height: 90px;
+  min-height: 90px;
   font-size: 14px;
 }
 @media (max-width: 767px) {

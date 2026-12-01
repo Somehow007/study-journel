@@ -162,7 +162,7 @@ export default function GoalCompleteSheet({
         <textarea
           value={note}
           onChange={(e) => setNote(e.target.value)}
-          rows={2}
+          rows={3}
           placeholder="写一句今天的收获"
           className="nb-note nb-note-input mb-4 w-full resize-none bg-transparent outline-none placeholder:text-[var(--ink-faint)]"
         />
