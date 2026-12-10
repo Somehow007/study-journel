@@ -5,6 +5,7 @@ import { SUBJECT_COLORS } from '../lib/constants';
 import { previewCountSplit } from '../lib/domain';
 import { useSubjects } from '../lib/queries';
 import { useApp } from '../context/AppContext';
+import { themeConcept } from '../lib/theme';
 import type { GoalSummary, GoalType } from '../lib/types/api';
 import Sheet, { useSheetClose } from './ui/Sheet';
 import { Pressable } from './ui/Pressable';
@@ -45,7 +46,8 @@ function CloseButton() {
 }
 
 export default function GoalFormModal({ period, initial, onClose, onSubmit }: GoalFormModalProps) {
-  const { settings } = useApp();
+  const { settings, theme } = useApp();
+  const isGraphite = themeConcept(theme) === 'graphite';
   const weekStartsOn = settings?.weekStartsOn ?? 1;
   const { data: subjects } = useSubjects();
   const activeSubjects = useMemo(
@@ -214,6 +216,7 @@ export default function GoalFormModal({ period, initial, onClose, onSubmit }: Go
                   key={s.id}
                   type="button"
                   className={`nb-chip${subjectChoice === s.id ? ' on' : ''}`}
+                  style={isGraphite ? { color: s.color, background: `${s.color}1f`, borderColor: subjectChoice === s.id ? s.color : 'transparent' } : undefined}
                   onClick={() => handleSubjectChange(s.id)}
                 >
                   {s.name}

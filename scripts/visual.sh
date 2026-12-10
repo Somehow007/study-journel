@@ -62,5 +62,5 @@ wait_ready http://localhost:5176/journal/ vite "$TMP/vite.log"
 GOAL=$(API=http://127.0.0.1:8091/api/v1 THEME="$THEME" node apps/web/scripts/visual/seed.mjs)
 GOAL=$GOAL WEB=http://localhost:5176/journal OUT="$TMP" PAGES="${1:-}" CONCEPT="$CONCEPT" THEME="$THEME" \
   node apps/web/scripts/visual/shot.mjs
-WEB=http://localhost:5176/journal THEME="$THEME" node apps/web/scripts/visual/theme-probe.mjs
+GOAL=$GOAL WEB=http://localhost:5176/journal THEME="$THEME" node apps/web/scripts/visual/theme-probe.mjs
 echo "报告：$TMP/report.html"

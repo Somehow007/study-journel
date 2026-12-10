@@ -4,6 +4,7 @@ import { chromium } from 'playwright';
 
 const W = process.env.WEB ?? 'http://localhost:5176/journal';
 const initialTheme = process.env.THEME ?? 'notebook';
+const GOAL = process.env.GOAL ?? '';
 const errs = [];
 
 const browser = process.env.PW_CHROMIUM_PATH
@@ -122,6 +123,32 @@ if (!calendarStructure.todayBorder.includes('255, 106, 43')) errs.push(`P3 今�
 if (!calendarStructure.futureStyle.includes('dashed')) errs.push(`P3 未来虚线格缺失：${calendarStructure.futureStyle}`);
 if (calendarStructure.legend < 1) errs.push(`P3 日历底部图例缺失：${JSON.stringify(calendarStructure)}`);
 
+// P4 结构探针：计划完成度横幅/目标卡/三统计块/子任务；目标详情 5 指标格/打卡日历/每周进度。
+await page.goto(`${W}/plan`, { waitUntil: 'networkidle' });
+await page.waitForTimeout(900);
+const planStructure = await page.evaluate(() => ({
+  hero: !!document.querySelector('.ga-planhero'),
+  ring: !!document.querySelector('.ga-planhero svg'),
+  cards: document.querySelectorAll('.ga-goalcard').length,
+  ministats: document.querySelectorAll('.ga-ministats').length,
+  checklistTasks: document.querySelectorAll('.ga-checktasks .nb-todo').length,
+}));
+if (!planStructure.hero || !planStructure.ring || planStructure.cards < 1) errs.push(`P4 计划页结构异常：${JSON.stringify(planStructure)}`);
+if (planStructure.ministats < 1 || planStructure.checklistTasks < 1) errs.push(`P4 COUNT 统计块/CHECKLIST 子任务缺失：${JSON.stringify(planStructure)}`);
+if (GOAL) {
+  await page.goto(`${W}/plan/${GOAL}`, { waitUntil: 'networkidle' });
+  await page.waitForTimeout(900);
+  const goalStructure = await page.evaluate(() => ({
+    metrics: document.querySelectorAll('.ga-goalmetrics .metric').length,
+    ring: !!document.querySelector('.ga-goalmetrics svg'),
+    checkCells: document.querySelectorAll('.ga-checkcal .cell').length,
+    weekRows: document.querySelectorAll('.ga-weekprogress .row').length,
+  }));
+  if (goalStructure.metrics !== 5 || !goalStructure.ring) errs.push(`P4 目标详情 5 指标格异常：${JSON.stringify(goalStructure)}`);
+  if (goalStructure.checkCells < 28) errs.push(`P4 打卡日历格=${goalStructure.checkCells}，期望 >=28`);
+  if (goalStructure.weekRows < 1) errs.push(`P4 每周进度缺失：${JSON.stringify(goalStructure)}`);
+}
+
 await page.setViewportSize({ width: 390, height: 844 });
 await page.goto(`${W}/day/${today}`, { waitUntil: 'networkidle' });
 await page.waitForTimeout(800);
@@ -152,4 +179,4 @@ if (errs.length) {
   console.error(`theme-probe 失败 ${errs.length} 条：\n${errs.join('\n')}`);
   process.exit(1);
 }
-console.log('theme-probe ✓ 主题链路 / 桌面 Rail / 快捷键 / P3 今日日历结构 / 手机 Tab');
+console.log('theme-probe ✓ 主题链路 / 桌面 Rail / 快捷键 / P3 今日日历 / P4 计划目标结构 / 手机 Tab');

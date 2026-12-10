@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { X } from 'lucide-react';
 import { SUBJECT_COLORS } from '../lib/constants';
+import { useApp } from '../context/AppContext';
+import { themeConcept } from '../lib/theme';
 import type { Entry, Subject } from '../lib/types/api';
 import Sheet, { useSheetClose } from './ui/Sheet';
 import { Pressable } from './ui/Pressable';
@@ -47,6 +49,8 @@ function CloseButton() {
 }
 
 export default function LearningFormModal({ item, subjects, onConfirm, onClose }: LearningFormModalProps) {
+  const { theme } = useApp();
+  const isGraphite = themeConcept(theme) === 'graphite';
   const [subjectChoice, setSubjectChoice] = useState(item?.subjectId ?? '');
   const [newSubjectName, setNewSubjectName] = useState('');
   const [newSubjectColor, setNewSubjectColor] = useState(SUBJECT_COLORS[0]);
@@ -123,6 +127,7 @@ export default function LearningFormModal({ item, subjects, onConfirm, onClose }
               key={s.id}
               type="button"
               className={`nb-chip${subjectChoice === s.id ? ' on' : ''}`}
+              style={isGraphite ? { color: s.color, background: `${s.color}1f`, borderColor: subjectChoice === s.id ? s.color : 'transparent' } : undefined}
               onClick={() => setSubjectChoice(s.id)}
             >
               {s.name}

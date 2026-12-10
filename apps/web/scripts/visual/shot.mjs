@@ -20,8 +20,8 @@ const PAGES = [
   ['calendar', '/'], ['today', `/day/${today}`], ['plan', '/plan'], ['goal', `/plan/${GOAL}`], ['memory', '/memory'],
   ['stats', '/stats'], ['annual', '/annual'], ['search', '/search', async (p) => { await p.locator('input').first().fill('B+'); await p.waitForTimeout(900); }],
   ['settings', '/settings'],
-  ['learn-form', `/day/${today}`, async (p) => { await p.getByText(/补一条/).first().click(); await p.waitForTimeout(500); }],
-  ['goal-form', '/plan', async (p) => { await p.getByText(/新目标/).first().click(); await p.waitForTimeout(500); }],
+  ['learn-form', `/day/${today}`, async (p) => { await p.getByText(/补一条|记一条/).first().click(); await p.waitForTimeout(500); }],
+  ['goal-form', '/plan', async (p) => { await p.getByText(/新目标|新建目标/).first().click(); await p.waitForTimeout(500); }],
 ].filter(([n]) => !ONLY || ONLY.includes(n));
 const MOBILE = ['calendar', 'today', 'plan', 'goal', 'memory', 'stats', 'learn-form', 'settings'];
 const errs = [], rows = [];
