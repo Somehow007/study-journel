@@ -18,6 +18,7 @@ import {
   invalidateAll,
 } from '../lib/queries';
 import { useApp } from '../context/AppContext';
+import { themeConcept } from '../lib/theme';
 import { showToast } from '../lib/toast';
 import { monthBounds, progressCells } from '../lib/domain';
 import { formatDuration, getWeekdayChinese } from '../lib/dateUtils';
@@ -29,6 +30,7 @@ import DiaryEditor from '../components/DiaryEditor';
 import CalGrid from '../components/CalGrid';
 import TodayGoalsSection from '../components/TodayGoalsSection';
 import PaceText from '../components/PaceText';
+import GraphiteToday from '../components/GraphiteToday';
 import { QueryError, QueryLoading } from '../components/QueryState';
 import type { DayDetail, Entry } from '../lib/types/api';
 
@@ -42,7 +44,7 @@ export default function TodayDetail() {
   const { data: day, isPending, error, refetch } = useDay(date ?? '', !!date);
   const { data: streakResult } = useStreak();
   const { data: subjects } = useSubjects();
-  const { dailyGoalMin } = useApp();
+  const { dailyGoalMin, theme } = useApp();
   const activeSubjects = useMemo(
     () => (subjects ?? []).filter((s) => s.archivedAt == null),
     [subjects],
@@ -214,6 +216,44 @@ export default function TodayDetail() {
   }
 
   const monthGoalsList = monthGoals?.goals ?? [];
+
+  if (themeConcept(theme) === 'graphite') {
+    return (
+      <div className="ga-page">
+        <GraphiteToday
+          date={date}
+          stateId={stateId}
+          entries={entries}
+          diary={diary}
+          totalMin={totalMin}
+          streak={streak}
+          monthGoalsList={monthGoalsList}
+          writeError={writeError}
+          onOpenAdd={openAdd}
+          onEditEntry={(item) => {
+            setEditingItem(item);
+            setShowForm(true);
+          }}
+          onDeleteEntry={(id) => {
+            void handleDeleteEntry(id);
+          }}
+          onStateSelect={handleStateSelect}
+          onDiarySave={handleDiarySave}
+        />
+        {showForm && (
+          <LearningFormModal
+            item={editingItem}
+            subjects={activeSubjects}
+            onConfirm={editingItem ? handleUpdateEntry : handleAddEntry}
+            onClose={() => {
+              setShowForm(false);
+              setEditingItem(null);
+            }}
+          />
+        )}
+      </div>
+    );
+  }
 
   return (
     <div className="nb-book">

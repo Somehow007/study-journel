@@ -13,10 +13,14 @@ import { Link } from 'react-router-dom';
 import GoalCompleteSheet, { type GoalCompleteValues } from './GoalCompleteSheet';
 import { Pressable } from './ui/Pressable';
 import { QueryError } from './QueryState';
-import type { GoalCheckin, GoalTask, TodayGoalItem, TodayGoals } from '../lib/types/api';
+import { useApp } from '../context/AppContext';
+import { themeConcept } from '../lib/theme';
+import type { GoalCheckin, GoalSummary, GoalTask, TodayGoalItem, TodayGoals } from '../lib/types/api';
 
 interface TodayGoalsSectionProps {
   date: string;
+  /** 石墨主题用它取科目名作右侧 tint 标签；B 不传，保持原样 */
+  goals?: GoalSummary[];
 }
 
 type TodoRow =
@@ -35,8 +39,10 @@ function patchItems(
   };
 }
 
-export default function TodayGoalsSection({ date }: TodayGoalsSectionProps) {
+export default function TodayGoalsSection({ date, goals }: TodayGoalsSectionProps) {
   const qc = useQueryClient();
+  const { theme } = useApp();
+  const isGraphite = themeConcept(theme) === 'graphite';
   const { data, isPending, error, refetch } = useTodayGoals(date);
   const [sheet, setSheet] = useState<
     | { item: TodayGoalItem; mode: 'count' }
@@ -45,6 +51,12 @@ export default function TodayGoalsSection({ date }: TodayGoalsSectionProps) {
   >(null);
 
   const items = data?.items ?? [];
+  const goalById = new Map((goals ?? []).map((g) => [g.id, g]));
+  const rowTag = (item: TodayGoalItem) => goalById.get(item.goalId)?.subjectName || item.title;
+  const tagProps = (item: TodayGoalItem) =>
+    isGraphite
+      ? { style: { color: item.color, background: `${item.color}1f` } }
+      : {};
   const rows: TodoRow[] = items.flatMap((item): TodoRow[] =>
     item.type === 'CHECKLIST'
       ? item.todayTasks.map((task) => ({ kind: 'task', key: task.id, item, task }))
@@ -161,10 +173,10 @@ export default function TodayGoalsSection({ date }: TodayGoalsSectionProps) {
   return (
     <div>
       <div className="nb-sec">
-        待办
+        {isGraphite ? '今日待办' : '待办'}
         {rows.length > 0 ? (
           <Link to="/plan" className="nb-sec-side">
-            来自月计划 · {doneRows} / {rows.length} →
+            {isGraphite ? `${doneRows} / ${rows.length}` : `来自月计划 · ${doneRows} / ${rows.length} →`}
           </Link>
         ) : (
           <Link to="/plan" className="nb-sec-side red">
@@ -203,7 +215,7 @@ export default function TodayGoalsSection({ date }: TodayGoalsSectionProps) {
                     ? `${item.title} · 已记 ${checkin.quantity} ${item.unit || ''}`
                     : `${item.title} · 今日 ${item.suggestedToday ?? 0} ${item.unit || ''}`}
                 </span>
-                <em />
+                <em {...tagProps(item)}>{isGraphite ? rowTag(item) : ''}</em>
               </Pressable>
             );
           }
@@ -225,7 +237,7 @@ export default function TodayGoalsSection({ date }: TodayGoalsSectionProps) {
                   </span>
                 ) : null}
               </span>
-              <em>{item.title}</em>
+              <em {...tagProps(item)}>{rowTag(item)}</em>
             </Pressable>
           );
         })

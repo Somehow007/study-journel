@@ -1,4 +1,5 @@
 import { useApp } from '../context/AppContext';
+import { themeConcept } from '../lib/theme';
 import { Link, useNavigate } from 'react-router-dom';
 import { useMemo } from 'react';
 import { useDay, useDayMarks, useGoalsByPeriod } from '../lib/queries';
@@ -8,6 +9,7 @@ import { monthBounds } from '../lib/domain';
 import { formatDate } from '../lib/dateUtils';
 import { EN_MONTHS, MONTH_LABELS } from '../lib/constants';
 import CalGrid from '../components/CalGrid';
+import GraphiteCalGrid from '../components/GraphiteCalGrid';
 import { QueryError, QueryLoading } from '../components/QueryState';
 
 /** 「正」字 tally：每 5 天一「正」，余数 用 一/丅/下/止 */
@@ -110,6 +112,66 @@ export default function MonthView() {
     ['达标天数', dailyGoalMin > 0 ? `${summary.qualified} / ${summary.days}` : '—'],
     ['最长单日', longestLabel],
   ];
+
+  if (themeConcept(theme) === 'graphite') {
+    const compactHM = (min: number) => {
+      const h = Math.floor(min / 60);
+      const m = min % 60;
+      return `${h}h ${String(m).padStart(2, '0')}m`;
+    };
+    return (
+      <div className="ga-page ga-calendar-page">
+        <header className="ga-cal-head">
+          <h1>
+            日历 <span>{year} / {month + 1}</span>
+          </h1>
+          <div className="ga-cal-switch">
+            <button type="button" onClick={prevMonth} aria-label="上个月">‹</button>
+            <b>{period.replace('-', '.')}</b>
+            <button type="button" onClick={nextMonth} aria-label="下个月">›</button>
+            <button type="button" className="today" onClick={goToday}>回到今天</button>
+          </div>
+        </header>
+
+        <div className="ga-kpis">
+          <div className="ga-kpi"><span>本月记录</span><b>{summary.days} <small>天</small></b></div>
+          <div className="ga-kpi"><span>本月时长</span><b><span className="ga-kd">{compactHM(summary.totalMin)}</span><span className="ga-km">{(summary.totalMin / 60).toFixed(1)}h</span></b></div>
+          <div className="ga-kpi"><span>日均</span><b>{summary.days > 0 ? compactHM(avgMin) : '—'}</b></div>
+          <div className="ga-kpi"><span>达标天数</span><b>{dailyGoalMin > 0 ? <><span className="ga-kd">{summary.qualified} <small>/ {summary.days}</small></span><span className="ga-km">{summary.qualified} 天</span></> : '—'}</b></div>
+        </div>
+
+        <section className="ga-card ga-cal-panel">
+          <GraphiteCalGrid period={period} marks={marks} highlightDate={todayStr} />
+          <div className="ga-cal-foot">
+            <div className="states">
+              {allStates.map((cfg) => (
+                <span key={cfg.id}>
+                  <i style={{ background: stateTextColor(cfg, theme) }} />{cfg.label}
+                </span>
+              ))}
+            </div>
+            <p>进度条以每日目标 {formatHM(dailyGoalMin)} 为满格 · 右上角为当日待办完成数</p>
+          </div>
+        </section>
+
+        {isCurrentMonth && (
+          <Link to={`/day/${todayStr}`} className="ga-card ga-cal-today">
+            <span>{todayStr.slice(5).replace('-', '.')} · 今天</span>
+            <b>{todayDay ? formatHM(todayDay.totalMin) : '—'}</b>
+            <div>
+              {todaySubjects.length > 0
+                ? todaySubjects.map((s) => (
+                    <span key={s.name} className="ga-tag" style={{ color: s.color, background: `${s.color}1f` }}>
+                      {s.name}
+                    </span>
+                  ))
+                : todayDay && <em>今天还没有记录 · 去记一笔 →</em>}
+            </div>
+          </Link>
+        )}
+      </div>
+    );
+  }
 
   return (
     <div className="nb-book nb-side300">

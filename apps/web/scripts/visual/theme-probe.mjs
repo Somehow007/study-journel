@@ -82,6 +82,46 @@ if (!page.url().includes('/search')) errs.push(`⌘K/Ctrl+K 未进入搜索：${
 const d = new Date();
 const p2 = (n) => String(n).padStart(2, '0');
 const today = `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}`;
+
+// P3 结构探针：今日三卡/40 格/本周 7 柱/26 周热力；日历 4 KPI/118px 格/今天橙边/未来虚线。
+await page.goto(`${W}/day/${today}`, { waitUntil: 'networkidle' });
+await page.waitForTimeout(900);
+const todayStructure = await page.evaluate(() => ({
+  countdown: !!document.querySelector('.ga-countdown'),
+  ticks: document.querySelectorAll('.ga-ticks span').length,
+  ring: !!document.querySelector('.ga-today-ring svg'),
+  weekBars: document.querySelectorAll('.ga-weekbars .col').length,
+  learnCard: !!document.querySelector('.ga-learn-card'),
+  todoCard: !!document.querySelector('.ga-todo-card'),
+  goalsCard: !!document.querySelector('.ga-goals-card'),
+  heatCells: document.querySelectorAll('.ga-heat a, .ga-heat i').length,
+}));
+if (!todayStructure.countdown || todayStructure.ticks !== 40) errs.push(`P3 今日倒计时/刻度异常：${JSON.stringify(todayStructure)}`);
+if (!todayStructure.ring || todayStructure.weekBars !== 7) errs.push(`P3 今日环/本周柱异常：${JSON.stringify(todayStructure)}`);
+if (!todayStructure.learnCard || !todayStructure.todoCard || !todayStructure.goalsCard) errs.push(`P3 今日第二行卡片缺失：${JSON.stringify(todayStructure)}`);
+if (todayStructure.heatCells !== 26 * 7) errs.push(`P3 26 周热力格=${todayStructure.heatCells}，期望 ${26 * 7}`);
+
+await page.goto(`${W}/`, { waitUntil: 'networkidle' });
+await page.waitForTimeout(900);
+const calendarStructure = await page.evaluate(() => {
+  const first = document.querySelector('.ga-cell');
+  const todayCell = document.querySelector('.ga-cell.today');
+  const future = document.querySelector('.ga-cell.future');
+  return {
+    kpis: document.querySelectorAll('.ga-kpi').length,
+    cells: document.querySelectorAll('.ga-cell').length,
+    cellHeight: first ? Math.round(first.getBoundingClientRect().height) : 0,
+    todayBorder: todayCell ? getComputedStyle(todayCell).borderColor : '',
+    futureStyle: future ? getComputedStyle(future).borderStyle : '',
+    legend: document.querySelectorAll('.ga-cal-foot .states span').length,
+  };
+});
+if (calendarStructure.kpis !== 4) errs.push(`P3 日历 KPI=${calendarStructure.kpis}，期望 4`);
+if (calendarStructure.cells < 28 || calendarStructure.cellHeight !== 118) errs.push(`P3 日历格异常：${JSON.stringify(calendarStructure)}`);
+if (!calendarStructure.todayBorder.includes('255, 106, 43')) errs.push(`P3 今天橙边缺失：${calendarStructure.todayBorder}`);
+if (!calendarStructure.futureStyle.includes('dashed')) errs.push(`P3 未来虚线格缺失：${calendarStructure.futureStyle}`);
+if (calendarStructure.legend < 1) errs.push(`P3 日历底部图例缺失：${JSON.stringify(calendarStructure)}`);
+
 await page.setViewportSize({ width: 390, height: 844 });
 await page.goto(`${W}/day/${today}`, { waitUntil: 'networkidle' });
 await page.waitForTimeout(800);
@@ -112,4 +152,4 @@ if (errs.length) {
   console.error(`theme-probe 失败 ${errs.length} 条：\n${errs.join('\n')}`);
   process.exit(1);
 }
-console.log('theme-probe ✓ 主题链路 / 桌面 Rail / 快捷键 / 手机 Tab');
+console.log('theme-probe ✓ 主题链路 / 桌面 Rail / 快捷键 / P3 今日日历结构 / 手机 Tab');
