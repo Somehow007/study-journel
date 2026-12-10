@@ -32,7 +32,8 @@ if command -v sqlc >/dev/null || [ -x "$HOME/go/bin/sqlc" ]; then
   SQLC="$(command -v sqlc || echo "$HOME/go/bin/sqlc")"
   echo "▶ server：sqlc generate 一致性"
   "$SQLC" generate
-  test -z "$(git status --porcelain internal/db/ db/queries/ db/migrations/)" || {
+  # 只要求生成产物 internal/db/ 与仓库同步；db/queries 和 db/migrations 本身允许是本任务正在新增的源文件。
+  test -z "$(git status --porcelain internal/db/)" || {
     echo "sqlc 生成产物与仓库不一致，请提交生成结果:"; git status --porcelain internal/db/; exit 1; }
 fi
 
