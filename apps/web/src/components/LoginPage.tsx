@@ -47,7 +47,7 @@ export default function LoginPage() {
           <label htmlFor="journal-pass">密码</label>
           <input id="journal-pass" type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} />
           <button type="submit" disabled={loading}>{loading ? '登录中…' : '登录'}</button>
-          <p>与博客共用账号 · 仅 ADMIN 可用</p>
+          <p>手帐仅本人使用</p>
         </form>
       </div>
     );
