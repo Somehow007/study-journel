@@ -13,7 +13,7 @@ import { useDataIO } from '../lib/useDataIO';
 import { APP_VERSION } from '../lib/version';
 import { showToast } from '../lib/toast';
 import { askConfirm } from '../lib/confirm';
-import { THEME_PICKER_ITEMS, getThemeMeta } from '../lib/theme';
+import { THEME_PICKER_ITEMS, getThemeMeta, themeConcept } from '../lib/theme';
 import { WEEKDAY_LABELS } from '../lib/constants';
 import type { JournalState, SettingsPatch, Subject } from '../lib/types/api';
 
@@ -129,8 +129,10 @@ export default function Settings() {
     await logout();
   };
 
+  const isGraphite = themeConcept(theme) === 'graphite';
+
   return (
-    <div className="nb-book nb-single">
+    <div className={isGraphite ? 'ga-page ga-settings-page' : 'nb-book nb-single'}>
       <div className="nb-page single nb-gridbg">
         <div className="nb-date">
           <span className="nb-date-num">设置</span>

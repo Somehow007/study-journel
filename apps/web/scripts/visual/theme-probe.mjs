@@ -149,6 +149,53 @@ if (GOAL) {
   if (goalStructure.weekRows < 1) errs.push(`P4 每周进度缺失：${JSON.stringify(goalStructure)}`);
 }
 
+// P5 结构探针：统计/时光/年度/搜索/设置的 A 信息结构。
+await page.goto(`${W}/stats`, { waitUntil: 'networkidle' });
+await page.waitForTimeout(900);
+const statsStructure = await page.evaluate(() => ({
+  kpis: document.querySelectorAll('.ga-stats-kpis .ga-kpi').length,
+  dailyBars: document.querySelectorAll('.ga-dailybars button').length,
+  distRows: document.querySelectorAll('.ga-distrow').length,
+  stateRows: document.querySelectorAll('.ga-staterow').length,
+}));
+if (statsStructure.kpis !== 4 || statsStructure.dailyBars < 28 || statsStructure.distRows < 1 || statsStructure.stateRows < 1) errs.push(`P5 统计结构异常：${JSON.stringify(statsStructure)}`);
+
+await page.goto(`${W}/memory`, { waitUntil: 'networkidle' });
+await page.waitForTimeout(900);
+const memoryStructure = await page.evaluate(() => ({
+  months: document.querySelectorAll('.ga-monthindex button').length,
+  items: document.querySelectorAll('.ga-timeitem').length,
+  dots: document.querySelectorAll('.ga-timeitem .dot').length,
+}));
+if (memoryStructure.months < 1 || memoryStructure.items < 1 || memoryStructure.dots !== memoryStructure.items) errs.push(`P5 时光结构异常：${JSON.stringify(memoryStructure)}`);
+
+await page.goto(`${W}/annual`, { waitUntil: 'networkidle' });
+await page.waitForTimeout(900);
+const annualStructure = await page.evaluate(() => ({
+  kpis: document.querySelectorAll('.ga-annual-page .ga-kpi').length,
+  heat: document.querySelectorAll('.ga-yeargrid i').length,
+  monthBars: document.querySelectorAll('.ga-monthbars .bars button').length,
+  subjects: document.querySelectorAll('.ga-annualgrid .ga-distrow').length,
+}));
+if (annualStructure.kpis !== 4 || annualStructure.heat < 360 || annualStructure.monthBars !== 12 || annualStructure.subjects < 1) errs.push(`P5 年度结构异常：${JSON.stringify(annualStructure)}`);
+
+await page.goto(`${W}/search`, { waitUntil: 'networkidle' });
+await page.waitForTimeout(500);
+await page.locator('.ga-searchbox input').fill('B+');
+await page.waitForTimeout(900);
+const searchStructure = await page.evaluate(() => ({
+  box: !!document.querySelector('.ga-searchbox'),
+  chips: document.querySelectorAll('.ga-searchchips button').length,
+  rows: document.querySelectorAll('.ga-hitrow').length,
+  marks: document.querySelectorAll('.ga-hitrow mark').length,
+}));
+if (!searchStructure.box || searchStructure.chips !== 3 || searchStructure.rows < 1 || searchStructure.marks < 1) errs.push(`P5 搜索结构异常：${JSON.stringify(searchStructure)}`);
+
+await page.goto(`${W}/settings`, { waitUntil: 'networkidle' });
+await page.waitForTimeout(700);
+const settingsRows = await page.locator('.ga-settings-page .nb-set-row').count();
+if (settingsRows < 6) errs.push(`P5 设置卡片行=${settingsRows}，期望 >=6`);
+
 await page.setViewportSize({ width: 390, height: 844 });
 await page.goto(`${W}/day/${today}`, { waitUntil: 'networkidle' });
 await page.waitForTimeout(800);
@@ -179,4 +226,4 @@ if (errs.length) {
   console.error(`theme-probe 失败 ${errs.length} 条：\n${errs.join('\n')}`);
   process.exit(1);
 }
-console.log('theme-probe ✓ 主题链路 / 桌面 Rail / 快捷键 / P3 今日日历 / P4 计划目标结构 / 手机 Tab');
+console.log('theme-probe ✓ 主题链路 / 桌面 Rail / 快捷键 / P3 今日日历 / P4 计划目标 / P5 页面结构 / 手机 Tab');

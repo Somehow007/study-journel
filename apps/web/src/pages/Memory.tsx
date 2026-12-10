@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useApp } from '../context/AppContext';
+import { themeConcept } from '../lib/theme';
 import { useExportData, useStates } from '../lib/queries';
 import { findStateConfig, stateTextColor, type StateConfig } from '../lib/stateUtils';
 import { parseDate, formatDuration } from '../lib/dateUtils';
@@ -85,6 +86,7 @@ export default function Memory() {
   const { theme } = useApp();
   const now = new Date();
   const [viewYear, setViewYear] = useState(now.getFullYear());
+  const [viewMonth, setViewMonth] = useState(now.getMonth() + 1);
   const [diaryOnly, setDiaryOnly] = useState(readDiaryOnly);
 
   const { data: exportData, isPending, error, refetch } = useExportData();
@@ -124,6 +126,74 @@ export default function Memory() {
 
   if (isPending && !exportData) return <QueryLoading />;
   if (error && !exportData) return <QueryError message={error.message} onRetry={() => void refetch()} />;
+
+  if (themeConcept(theme) === 'graphite') {
+    const monthCounts = Array.from({ length: 12 }, (_, i) => ({
+      month: i + 1,
+      count: visible.filter((r) => Number(r.date.slice(5, 7)) === i + 1).length,
+    })).filter((m) => m.count > 0);
+    const monthItems = visible.filter((r) => Number(r.date.slice(5, 7)) === viewMonth);
+    return (
+      <div className="ga-page ga-memory-page">
+        <header className="ga-stats-head">
+          <h1>时光 <span>按时间线回顾每一天</span></h1>
+          <div className="ga-statnav">
+            <div className="seg">
+              <button type="button" className={!diaryOnly ? 'on' : ''} onClick={() => diaryOnly && toggleDiaryOnly()}>全部</button>
+              <button type="button" className={diaryOnly ? 'on' : ''} onClick={() => !diaryOnly && toggleDiaryOnly()}>只看有想法</button>
+            </div>
+            <div className="ga-cal-switch">
+              <button type="button" onClick={() => setViewYear((y) => y - 1)} aria-label="上一年">‹</button><b>{viewYear}</b><button type="button" onClick={() => setViewYear((y) => Math.min(now.getFullYear(), y + 1))} disabled={viewYear >= now.getFullYear()} aria-label="下一年">›</button>
+            </div>
+          </div>
+        </header>
+
+        <div className="ga-memory-layout">
+          <aside className="ga-card ga-monthindex">
+            <div className="year">{viewYear}</div>
+            {monthCounts.map((m) => (
+              <button key={m.month} type="button" className={m.month === viewMonth ? 'on' : ''} onClick={() => setViewMonth(m.month)}>
+                {m.month} 月 · {m.count} 天
+              </button>
+            ))}
+          </aside>
+
+          <div className="ga-timeline">
+            {monthItems.length === 0 ? (
+              <QueryEmpty title="这个月还没有记录" hint="换左侧月份，或从今天开始写" />
+            ) : monthItems.map((record) => {
+              const cfg = record.stateId ? stateCfgMap.get(record.stateId) : undefined;
+              const color = cfg ? stateTextColor(cfg, theme) : 'var(--ink-faint)';
+              const date = parseDate(record.date);
+              const weekday = `周${WEEKDAY_LABELS[(date.getDay() + 6) % 7]}`;
+              const diaryText = record.diary ? stripMarkdown(record.diary) : '';
+              const subs: { name: string; color: string }[] = [];
+              const seen = new Set<string>();
+              for (const e of record.entries) {
+                if (!seen.has(e.subjectName)) {
+                  seen.add(e.subjectName);
+                  subs.push({ name: e.subjectName, color: e.subjectColor });
+                }
+              }
+              return (
+                <button key={record.date} type="button" className="ga-card ga-timeitem" onClick={() => navigate(`/day/${record.date}`)}>
+                  <i className="dot" style={{ borderColor: color }} />
+                  <div className="top">
+                    <b>{String(date.getMonth() + 1).padStart(2, '0')}.{String(date.getDate()).padStart(2, '0')}</b>
+                    <span>{weekday}</span>
+                    {cfg && <em className="state" style={{ color, borderColor: color }}>{cfg.label}</em>}
+                    <strong>{record.totalMin > 0 ? formatDuration(record.totalMin) : ''}</strong>
+                  </div>
+                  <div className="subs">{subs.map((sub) => <span key={sub.name} className="ga-tag" style={{ color: sub.color, background: `${sub.color}1f` }}>{sub.name}</span>)}</div>
+                  {diaryText && <p>{diaryText}</p>}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="nb-book nb-single">

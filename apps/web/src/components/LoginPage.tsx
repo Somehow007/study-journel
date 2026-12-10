@@ -1,5 +1,8 @@
 import { FormEvent, useState } from 'react';
 import { login } from '../lib/auth';
+import { useApp } from '../context/AppContext';
+import { themeConcept } from '../lib/theme';
+import { todayLocal } from '../lib/domain';
 
 const year = new Date().getFullYear();
 
@@ -8,6 +11,7 @@ export default function LoginPage() {
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+  const { theme, settings } = useApp();
 
   async function onSubmit(e: FormEvent) {
     e.preventDefault();
@@ -26,6 +30,27 @@ export default function LoginPage() {
     } finally {
       setLoading(false);
     }
+  }
+
+  if (themeConcept(theme) === 'graphite') {
+    const daysLeft = settings?.examDate ? Math.ceil((new Date(`${settings.examDate}T00:00:00`).getTime() - new Date(`${todayLocal()}T00:00:00`).getTime()) / 86400000) : null;
+    return (
+      <div className="ga-login-page">
+        <div className="ga-login-brand">
+          <i>考</i>
+          <div><b>考研手帐</b><span>{daysLeft != null ? `D-${daysLeft} · ` : ''}{settings?.examName ?? `STUDY LOG · ${year}`}</span></div>
+        </div>
+        <form onSubmit={onSubmit} className="ga-login-card">
+          {error && <p className="nb-login-error">{error}</p>}
+          <label htmlFor="journal-user">用户名</label>
+          <input id="journal-user" autoComplete="username" value={username} onChange={(e) => setUsername(e.target.value)} />
+          <label htmlFor="journal-pass">密码</label>
+          <input id="journal-pass" type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} />
+          <button type="submit" disabled={loading}>{loading ? '登录中…' : '登录'}</button>
+          <p>与博客共用账号 · 仅 ADMIN 可用</p>
+        </form>
+      </div>
+    );
   }
 
   return (

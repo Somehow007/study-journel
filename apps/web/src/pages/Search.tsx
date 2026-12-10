@@ -1,7 +1,10 @@
 import type { ReactNode } from 'react';
 import { useState, useCallback, useRef, useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useSearch } from '../lib/queries';
+import { useSearch, useStates } from '../lib/queries';
+import { useApp } from '../context/AppContext';
+import { themeConcept } from '../lib/theme';
+import { findStateConfig, stateTextColor } from '../lib/stateUtils';
 import { parseDate, getWeekdayChinese } from '../lib/dateUtils';
 import { QueryEmpty, QueryError, QueryLoading } from '../components/QueryState';
 
@@ -95,6 +98,7 @@ function HitCard({
 
 export default function Search() {
   const navigate = useNavigate();
+  const { theme } = useApp();
   const [keyword, setKeyword] = useState('');
   const [debounced, setDebounced] = useState('');
   const [type, setType] = useState<SearchType>('all');
@@ -102,6 +106,7 @@ export default function Search() {
   const inputRef = useRef<HTMLInputElement>(null);
 
   const { data, isPending, isFetching, error, refetch } = useSearch(debounced, type);
+  const { data: states } = useStates();
 
   useEffect(() => {
     inputRef.current?.focus();
@@ -134,6 +139,61 @@ export default function Search() {
     ],
     [dayHits, entryHits],
   );
+
+  if (themeConcept(theme) === 'graphite') {
+    const clear = () => { setKeyword(''); setDebounced(''); inputRef.current?.focus(); };
+    const counts = { all: total, diary: dayHits.length, entry: entryHits.length };
+    return (
+      <div className="ga-page ga-search-page">
+        <header className="ga-stats-head"><h1>搜索 <span>日记、学科、备注</span></h1></header>
+        <div className="ga-searchbox">
+          <span>⌕</span>
+          <input ref={inputRef} type="text" value={keyword} onChange={handleInput} onKeyDown={(e) => { if (e.key === 'Escape') clear(); }} placeholder="日记、科目或备注…" />
+          {hasSearched && !loading && total > 0 && <b>{total} 条 · ESC 清空</b>}
+        </div>
+        <div className="ga-searchchips">
+          {TYPE_CHIPS.map((t) => (
+            <button key={t.key} type="button" className={type === t.key ? 'on' : ''} onClick={() => setType(t.key)}>{t.label} {counts[t.key] || ''}</button>
+          ))}
+        </div>
+
+        {!hasSearched ? (
+          <QueryEmpty title="输入关键词开始搜索" hint="会同时匹配日记、学科名称和备注" />
+        ) : loading ? (
+          <QueryLoading />
+        ) : error ? (
+          <QueryError message={error.message} onRetry={() => void refetch()} />
+        ) : total === 0 ? (
+          <QueryEmpty title="没有找到相关记录" hint="换个关键词试试？" />
+        ) : (
+          <section className="ga-card ga-hitlist">
+            {hits.map((h) => {
+              if (h.kind === 'day') {
+                const cfg = findStateConfig(states ?? [], h.hit.stateId, theme);
+                const color = cfg ? stateTextColor(cfg, theme) : 'var(--ink-faint)';
+                return (
+                  <button key={`d-${h.hit.date}`} type="button" className="ga-hitrow" onClick={() => navigate(`/day/${h.hit.date}`)}>
+                    <time>{formatSearchDate(h.hit.date).slice(0, 11)}</time><span className="tag">日记</span>
+                    <p>{highlightSnippet(h.hit.diary, debounced)}</p>
+                    {cfg && <em style={{ color, borderColor: color }}>{cfg.label}</em>}
+                  </button>
+                );
+              }
+              return (
+                <button key={`e-${h.hit.id}`} type="button" className="ga-hitrow" onClick={() => navigate(`/day/${h.hit.date}`)}>
+                  <time>{formatSearchDate(h.hit.date).slice(0, 11)}</time>
+                  <span className="tag subject" style={{ color: h.hit.subjectColor, background: `${h.hit.subjectColor}1f` }}>{h.hit.subjectName}</span>
+                  <span className="tag">学习记录</span>
+                  <p>{highlightSnippet(h.hit.note && h.hit.note !== (h.hit.title || h.hit.subjectName) ? `${h.hit.title || h.hit.subjectName} · ${h.hit.note}` : h.hit.title || h.hit.subjectName, debounced)}</p>
+                </button>
+              );
+            })}
+          </section>
+        )}
+        <p className="ga-searchfoot">会同时匹配日记、学科名称和备注 · ⌘K 随时唤起</p>
+      </div>
+    );
+  }
 
   return (
     <div className="nb-book nb-single">

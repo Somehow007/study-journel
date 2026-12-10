@@ -1,8 +1,9 @@
 import { useState, useMemo, type ReactNode } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useExportData } from '../lib/queries';
 import { useApp } from '../context/AppContext';
-import { findStateConfig, type StateConfig } from '../lib/stateUtils';
+import { findStateConfig, stateTextColor, type StateConfig } from '../lib/stateUtils';
+import { themeConcept } from '../lib/theme';
 import { countStreak, todayLocal } from '../lib/domain';
 import { QueryEmpty, QueryError, QueryLoading } from '../components/QueryState';
 import type { ExportData, JournalState } from '../lib/types/api';
@@ -168,7 +169,8 @@ function HeatMonth({
 }
 
 export default function AnnualReview() {
-  const { theme } = useApp();
+  const { theme, dailyGoalMin } = useApp();
+  const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const now = new Date();
   const initialYear = parseInt(searchParams.get('year') ?? '') || now.getFullYear();
@@ -205,6 +207,97 @@ export default function AnnualReview() {
   if (isPending && !exportData) return <QueryLoading />;
   if (error && !exportData) return <QueryError message={error.message} onRetry={() => void refetch()} />;
   if (!stats) return null;
+
+  if (themeConcept(theme) === 'graphite') {
+    const heatColor = (min: number) => {
+      if (min <= 0) return 'var(--heat-0)';
+      if (min < dailyGoalMin * 0.25) return 'var(--heat-1)';
+      if (min < dailyGoalMin * 0.5) return 'var(--heat-2)';
+      if (min < dailyGoalMin) return 'var(--heat-3)';
+      return 'var(--heat-4)';
+    };
+    const minutesByDate = new Map<string, number>();
+    stats.monthMins.forEach((days, m) => days.forEach((min, d) => {
+      if (min > 0) minutesByDate.set(`${viewYear}-${String(m + 1).padStart(2, '0')}-${String(d + 1).padStart(2, '0')}`, min);
+    }));
+    const jan1 = new Date(viewYear, 0, 1);
+    const startOffset = (jan1.getDay() + 6) % 7;
+    const dec31 = new Date(viewYear, 11, 31);
+    const endOffset = (dec31.getDay() + 6) % 7;
+    const weeks = Math.ceil((startOffset + 365 + (6 - endOffset) + 1) / 7);
+    const heatCells: ReactNode[] = [];
+    for (let row = 0; row < 7; row++) {
+      for (let col = 0; col < weeks; col++) {
+        const index = col * 7 + row - startOffset;
+        if (index < 0 || index >= 365) {
+          heatCells.push(<i key={`${row}-${col}`} className="void" style={{ gridRow: row + 1, gridColumn: col + 1 }} />);
+        } else {
+          const date = new Date(viewYear, 0, index + 1);
+          const ds = `${viewYear}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+          heatCells.push(<i key={ds} style={{ gridRow: row + 1, gridColumn: col + 1, background: heatColor(minutesByDate.get(ds) ?? 0) }} title={ds} />);
+        }
+      }
+    }
+    const currentMonth = isCurrentYear ? now.getMonth() : -1;
+    return (
+      <div className="ga-page ga-annual-page">
+        <header className="ga-stats-head">
+          <h1>年度回顾 <span>{viewYear}</span></h1>
+          <div className="ga-statnav">
+            <div className="seg"><button type="button" onClick={() => navigate('/stats')}>月</button><span className="on">年度回顾</span></div>
+            <div className="ga-cal-switch"><button type="button" onClick={prevYear} aria-label="上一年">‹</button><b>{viewYear}</b><button type="button" onClick={nextYear} disabled={isCurrentYear} aria-label="下一年">›</button></div>
+          </div>
+        </header>
+
+        {!hasData ? (
+          <QueryEmpty title={`${viewYear}年还没有记录`} hint={isCurrentYear ? '从今天开始记录，年末时这里会汇总全年数据' : '查看其他年份吧'} />
+        ) : (
+          <>
+            <div className="ga-kpis ga-stats-kpis">
+              <div className="ga-kpi"><span>总学习时长</span><b>{Math.round(stats.totalMin / 60)} <small>h</small></b></div>
+              <div className="ga-kpi"><span>学习天数</span><b>{stats.totalDays} <small>天</small></b></div>
+              <div className="ga-kpi"><span>最长连续</span><b>{stats.longestStreak} <small>天</small></b></div>
+              <div className="ga-kpi"><span>最常状态</span><b style={{ color: topStateCfg ? stateTextColor(topStateCfg, theme) : undefined }}>{topStateCfg?.label ?? '—'}</b></div>
+            </div>
+
+            <section className="ga-card ga-yearheat">
+              <div className="ga-h">全年热力<i>每格一天 · 颜色 = 时长</i></div>
+              <div className="ga-yeargrid">{heatCells}</div>
+              <div className="ga-yearmonths">{['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'].map((m) => <span key={m}>{m}</span>)}</div>
+            </section>
+
+            <div className="ga-annualgrid">
+              <section className="ga-card ga-monthbars">
+                <div className="ga-h">月度学习时长<i>点击进入该月日历</i></div>
+                <div className="bars">
+                  {stats.monthlyData.map((m) => (
+                    <button key={m.month} type="button" onClick={() => navigate(`/?year=${viewYear}&month=${m.month + 1}`)} aria-label={`${m.month + 1}月 ${m.hours}小时`}>
+                      <em>{m.hours ? Math.round(m.hours) : ''}</em>
+                      <i className={m.month === currentMonth || (m.hours > 0 && m.hours === maxMonthH) ? 'hot' : ''} style={{ height: `${m.hours ? Math.max(7, (m.hours / maxMonthH) * 138) : 3}px` }} />
+                      <span>{m.month + 1}月</span>
+                    </button>
+                  ))}
+                </div>
+              </section>
+              <section className="ga-card ga-dist">
+                <div className="ga-h">年度学科分布</div>
+                {stats.subjectData.map((sub) => {
+                  const pct = subjectTotal > 0 ? (sub.minutes / subjectTotal) * 100 : 0;
+                  return (
+                    <div className="ga-distrow" key={sub.name}>
+                      <span className="ga-tag" style={{ color: sub.color, background: `${sub.color}1f` }}>{sub.name}</span>
+                      <div className="track"><i style={{ width: `${pct}%`, background: sub.color }} /></div>
+                      <b>{sub.hours} h</b><em>{Math.round(pct)}%</em>
+                    </div>
+                  );
+                })}
+              </section>
+            </div>
+          </>
+        )}
+      </div>
+    );
+  }
 
   if (!hasData) {
     return (

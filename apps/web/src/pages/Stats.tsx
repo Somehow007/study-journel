@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useApp } from '../context/AppContext';
+import { themeConcept } from '../lib/theme';
 import { useDayMarks, useStatsMonth, useStates } from '../lib/queries';
 import { findStateConfig, stateTextColor, type StateConfig } from '../lib/stateUtils';
 import { formatPeriod } from '../lib/goalApi';
@@ -94,6 +95,87 @@ export default function Stats() {
 
   if (isPending && !stats) return <QueryLoading />;
   if (error && !stats) return <QueryError message={error.message} onRetry={() => void refetch()} />;
+
+  if (themeConcept(theme) === 'graphite') {
+    const compact = (min: number) => `${Math.floor(min / 60)}h ${String(min % 60).padStart(2, '0')}m`;
+    const topState = [...(stats?.stateBreakdown ?? [])].sort((a, b) => b.count - a.count)[0];
+    const topStateCfg = topState ? stateCfgById.get(topState.stateId) : undefined;
+    const topStateColor = topStateCfg ? stateTextColor(topStateCfg, theme) : 'var(--ink)';
+    return (
+      <div className="ga-page ga-stats-page">
+        <header className="ga-stats-head">
+          <h1>统计 <span>本月 · 按学习时长</span></h1>
+          <div className="ga-statnav">
+            <div className="seg"><span className="on">月</span><button type="button" onClick={() => navigate(`/annual?year=${viewYear}`)}>年度回顾</button></div>
+            <div className="ga-cal-switch">
+              <button type="button" onClick={prevMonth} aria-label="上个月">‹</button><b>{period.replace('-', '.')}</b><button type="button" onClick={nextMonth} aria-label="下个月">›</button>
+            </div>
+          </div>
+        </header>
+
+        {!hasData ? (
+          <QueryEmpty title="这个月还没有记录" hint="记下第一天后，这里会出现时长与状态统计" action={<button type="button" className="nb-btn p" onClick={() => navigate(`/day/${today}`)}>去记第一天</button>} />
+        ) : (
+          <>
+            <div className="ga-kpis ga-stats-kpis">
+              <div className="ga-kpi"><span>总学习时长</span><b>{compact(totalMin)}</b></div>
+              <div className="ga-kpi"><span>学习天数</span><b>{totalDays} <small>天</small></b></div>
+              <div className="ga-kpi"><span>日均</span><b>{compact(avgMin)}</b></div>
+              <div className="ga-kpi"><span>最常状态</span><b style={{ color: topStateColor }}>{topState?.label ?? '—'}</b></div>
+            </div>
+
+            <section className="ga-card ga-dailycard">
+              <div className="ga-h">每日学习时长<i>点击柱状图进入当天 · 虚线 = 每日目标 {formatDuration(dailyGoalMin)}</i></div>
+              <div className="ga-dailybars">
+                <i className="goal" style={{ bottom: `${goalPct}%` }} />
+                {days.map((d) => {
+                  const pct = d.min > 0 ? (d.min / scaleMax) * 100 : 0;
+                  return (
+                    <button key={d.dateStr} type="button" onClick={() => navigate(`/day/${d.dateStr}`)} aria-label={`${d.dateStr} ${formatDuration(d.min)}`}>
+                      {!d.isFuture && d.min > 0 && <i className={d.min >= dailyGoalMin ? 'done' : ''} style={{ height: `${Math.max(4, pct)}%` }} />}
+                      <span>{d.day}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </section>
+
+            <div className="ga-statgrid">
+              <section className="ga-card ga-dist">
+                <div className="ga-h">学科分布<i>{compact(totalMin)}</i></div>
+                <div className="ga-stack">{(stats?.subjectBreakdown ?? []).map((sub) => <i key={sub.subjectId} style={{ width: `${subjectTotal ? (sub.minutes / subjectTotal) * 100 : 0}%`, background: sub.color }} />)}</div>
+                {(stats?.subjectBreakdown ?? []).map((sub) => {
+                  const pct = subjectTotal > 0 ? (sub.minutes / subjectTotal) * 100 : 0;
+                  return (
+                    <div className="ga-distrow" key={sub.subjectId}>
+                      <span className="ga-tag" style={{ color: sub.color, background: `${sub.color}1f` }}>{sub.name}</span>
+                      <div className="track"><i style={{ width: `${pct}%`, background: sub.color }} /></div>
+                      <b>{compact(sub.minutes)}</b><em>{Math.round(pct)}%</em>
+                    </div>
+                  );
+                })}
+              </section>
+              <section className="ga-card ga-dist states">
+                <div className="ga-h">状态分布<i>{totalDays} 天</i></div>
+                {(stats?.stateBreakdown ?? []).map((st) => {
+                  const cfg = stateCfgById.get(st.stateId);
+                  const color = stateTextColor(cfg, theme);
+                  const maxCount = Math.max(1, ...(stats?.stateBreakdown ?? []).map((x) => x.count));
+                  return (
+                    <div className="ga-staterow" key={st.stateId}>
+                      <span style={{ color }}>{st.label}</span>
+                      <div className="track"><i style={{ width: `${(st.count / maxCount) * 100}%`, background: color }} /></div>
+                      <b>{st.count} 天</b>
+                    </div>
+                  );
+                })}
+              </section>
+            </div>
+          </>
+        )}
+      </div>
+    );
+  }
 
   return (
     <div className={hasData ? 'nb-book' : 'nb-book nb-single'}>
