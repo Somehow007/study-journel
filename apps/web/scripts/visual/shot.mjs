@@ -28,6 +28,8 @@ const errs = [], rows = [];
 async function run(vw, vh, kind, list) {
   // 手机档按触屏设备开 context：命中 (hover: none) 规则，截图与真机一致（桌面悬停态不会混进来）
   const ctx = await browser.newContext({ viewport: { width: vw, height: vh }, ...(kind === 'mobile' ? { hasTouch: true, isMobile: true } : {}) });
+  // 登录页/首帧只能读本地主题缓存（未登录不能拉 setting）；视觉种子按目标主题预置，模拟用户退出后的同浏览器状态
+  if (EXPECT_THEME) await ctx.addInitScript((theme) => localStorage.setItem('study-journal-theme', theme), EXPECT_THEME);
   const page = await ctx.newPage(); page.on('pageerror', (e) => errs.push(`${kind} ${page.url()} ${e.message}`));
   await page.goto(W + '/', { waitUntil: 'networkidle' }); await page.waitForTimeout(600);
   if (kind === 'desktop' && (!ONLY || ONLY.includes('login'))) { await page.screenshot({ path: `${OUT}/impl/login-desktop.png` }); rows.push(['login', kind]); }
