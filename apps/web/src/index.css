@@ -2,6 +2,7 @@
 @import './styles/themes/journal-notebook.css';
 @import './styles/themes/journal-graphite.css';
 @import './styles/journal-b.css';
+@import './styles/journal-a.css';
 
 @tailwind base;
 @tailwind components;
