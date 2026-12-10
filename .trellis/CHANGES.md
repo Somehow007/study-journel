@@ -73,3 +73,4 @@
 - 2026-12-01 | 12-01 数字输入/横线纸专项走查：完成弹层三消费点+学习/目标表单 64 项断言全过，亮暗/移动/小屏横线纸目检通过；补 strict 十进制整数校验（1e2/0x10/0b10 拒绝） | → `.trellis/tasks/archive/2026-12/12-01-completion-input-note-lines/prd.md`
 - 2026-12-01 | 12-01 数字输入/感想横线纸修复上线：push 6 commit + deploy.sh --skip-go 纯前端部署（旧前端自动备份 journal.bak-*）；journal.service 未重启仍 active，公网 /journal 200、auth/me 401、静态产物含 90px/local/strict 校验，生产数据未动 | → `.trellis/tasks/archive/2026-12/12-01-completion-input-note-lines/prd.md`
 - 2026-12-10 | M10 A 石墨 P1：主题契约/首帧/迁移 0003/SPEC-A token/状态色/设置可选完成；theme-probe 验证选择→服务端保存→清缓存刷新恢复，A/B 截图目检通过 | → `.trellis/tasks/12-10-m10-a-graphite/prd.md`（242f193）
+- 2026-12-10 | M10 A 石墨 P2：64px Rail/mono 顶栏/手机图标 Tab 与全局原子石墨化；A 全量视觉 19 组合零 pageerror/零溢出，B 回归通过 | → `.trellis/tasks/12-10-m10-a-graphite/prd.md`（030181a）
