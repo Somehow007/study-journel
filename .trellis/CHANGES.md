@@ -75,3 +75,4 @@
 - 2026-12-10 | M10 A 石墨 P1：主题契约/首帧/迁移 0003/SPEC-A token/状态色/设置可选完成；theme-probe 验证选择→服务端保存→清缓存刷新恢复，A/B 截图目检通过 | → `.trellis/tasks/12-10-m10-a-graphite/prd.md`（242f193）
 - 2026-12-10 | M10 A 石墨 P2：64px Rail/mono 顶栏/手机图标 Tab 与全局原子石墨化；A 全量视觉 19 组合零 pageerror/零溢出，B 回归通过 | → `.trellis/tasks/12-10-m10-a-graphite/prd.md`（030181a）
 - 2026-12-10 | M10 A 石墨 P3：今日/日历按概念稿结构落地（倒计时/今日环/本周柱/26 周热力、4 KPI 大日历），verify+A/B 截图目检+结构探针全过 | → `.trellis/tasks/12-10-m10-a-graphite/prd.md`
+- 2026-12-10 | M10 A 石墨 P4：计划/目标详情按概念稿结构落地（完成度圆环横幅、两列目标卡、5 指标格、蓝色打卡日历/每周进度），表单 tint chips；verify+A/B 截图目检+结构探针全过 | → `.trellis/tasks/12-10-m10-a-graphite/prd.md`
