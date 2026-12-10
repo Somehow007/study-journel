@@ -5,7 +5,7 @@
 
 ## 1. 一句话
 
-学习手帐（原名「花期 Blossom」，v6 起转向考研场景）：React 18 SPA，部署在 `/journal/` 子路径；**M3 起前端已切到 `apps/server` Go 服务**（chi + sqlc + SQLite，`/api/v1`，Cookie 会话 `sj_session`，独立用户名/密码账号，`:8090`）。**M4-1/M4-2 已交付** MySQL `sj_*`→SQLite 迁移器（`cmd/import-mysite` + `internal/importer`，逐项对账）与独立部署物料（`deploy/`），M4-3 首发切流待 owner 按 `deploy/CUTOVER.md` 执行。**M6 B 格纸 UI 已落地**（P1–P5，11-16）：默认主题换成 `journal-notebook` 明暗双主题（米白/夜间墨蓝），`nb-` 组件类全量页面格纸化。**M7 新功能补齐已完成**（11-16）：设置页科目预设完整管理（增删改色/归档恢复）、状态归档恢复、每周起始星期、账号安全改密（`POST /auth/password` 踢其他会话）、统计页近 26 周学习热力图（`LearningHeatmap` 消费 `stats/heatmap`）。**M10 A 石墨主题已实现为可选主题（12-10，本地完成未部署）**：B 格纸仍是默认/现状主题，`graphite` 可由设置页选择并经 `setting.theme` 持久化；A 含独立 Rail/Tab 外壳与今日、日历、计划、目标、统计、时光、年度、搜索、设置、登录页面结构。旧链路（mysite Spring `/api/journal/*` + 博客 JWT + Dexie IndexedDB）已整体移除，仅保留 `legacyIdb.ts` 供一次性迁移旧本地数据。剥离计划见 `separation-plan.md`。
+学习手帐（原名「花期 Blossom」，v6 起转向考研场景）：React 18 SPA，部署在 `/journal/` 子路径；**M3 起前端已切到 `apps/server` Go 服务**（chi + sqlc + SQLite，`/api/v1`，Cookie 会话 `sj_session`，独立用户名/密码账号，`:8090`）。**M4-1/M4-2 已交付** MySQL `sj_*`→SQLite 迁移器（`cmd/import-mysite` + `internal/importer`，逐项对账）与独立部署物料（`deploy/`），M4-3 首发切流待 owner 按 `deploy/CUTOVER.md` 执行。**M6 B 格纸 UI 已落地**（P1–P5，11-16）：默认主题换成 `journal-notebook` 明暗双主题（米白/夜间墨蓝），`nb-` 组件类全量页面格纸化。**M7 新功能补齐已完成**（11-16）：设置页科目预设完整管理（增删改色/归档恢复）、状态归档恢复、每周起始星期、账号安全改密（`POST /auth/password` 踢其他会话）、统计页近 26 周学习热力图（`LearningHeatmap` 消费 `stats/heatmap`）。**M10 A 石墨主题已上线为可选主题（12-10）**：B 格纸仍是默认/现状主题，`graphite` 可由设置页选择并经 `setting.theme` 持久化；A 含独立 Rail/Tab 外壳与今日、日历、计划、目标、统计、时光、年度、搜索、设置、登录页面结构。旧链路（mysite Spring `/api/journal/*` + 博客 JWT + Dexie IndexedDB）已整体移除，仅保留 `legacyIdb.ts` 供一次性迁移旧本地数据。剥离计划见 `separation-plan.md`。
 
 ## 2. 目录
 

@@ -63,3 +63,27 @@ M10 A 石墨主题已在本地完整实现并验收，但尚未 push / 部署。
 - `PRAGMA user_version=3`，`setting.theme` 默认值为 `notebook`，历史默认 `graphite` 未错误触发生效。
 - 公网前端产物为本次构建，未登录 API 行为正常。
 - 文档收尾：`docs/MAP.md`、`docs/roadmap.md`、`.trellis/CHANGES.md` 与本 prd Resolution 记录上线结果。
+
+## Resolution（2026-12-10）
+
+已上线完成，未触发回滚，未写生产业务数据。
+
+### 执行结果
+
+- 本地验证：`./scripts/verify.sh` 全绿。
+- 代码同步：先 push M10 17 个 commit + 上线任务卡 `b629fcd`；冒烟发现石墨登录页仍沿用「与博客共用账号 · 仅 ADMIN 可用」旧文案，单独修复为「手帐仅本人使用」并 push `bf77ea6`。
+- 部署前预检：`journal.service=active`；本地健康检查正常；磁盘约 24G 可用；SQLite `user_version=2`；生产唯一 setting 为 `notebook-dark`。
+- 部署前备份：
+  - SQLite 一致性快照 `/var/backups/journal/journal-pre-m10-graphite-20261210-184912.db`；
+  - Go 二进制 `/opt/journal/journal-server.bak-20261210-184912`；
+  - 迁移器 `/opt/journal/import-mysite.bak-20261210-184912`。
+- 首次全量部署：`deploy.sh` 成功，Go linux/amd64 二进制与前端产物推送完成，`journal.service` 重启后健康检查通过；旧前端备份 `/var/www/journal.bak-20261210-185003.tar.gz`。
+- 登录文案修正后纯前端二次部署：`deploy.sh --skip-go` 成功；旧前端备份 `/var/www/journal.bak-20261210-192012.tar.gz`；最终公网资产 `assets/index-DFyBBks_.css`、`assets/index-C1DKk1A2.js`。
+
+### 生产验证
+
+- `journal.service=active`；服务器本地 `127.0.0.1:8090/api/health` 返回 `{"code":"0","data":{"ok":true}}`。
+- SQLite：`PRAGMA user_version=3`；`setting.theme` 表默认值已变为 `notebook`；生产既有 setting 仍为 `notebook-dark`，未被静默切换。
+- 公网只读冒烟：`/journal/` 200；未登录 `/journal/api/v1/auth/me` 返回 401 `UNAUTHORIZED`；CSS/JS 资产均 200；产物含 `journal-graphite` / `graphite` 标记；旧 ADMIN 文案已不存在，正确文案存在。
+- 首帧浏览器冒烟：桌面 fresh 默认 `journal-notebook`；桌面预置石墨缓存为 `journal-graphite` 且 `--bg-primary=#0D0E10`；手机 fresh 正常。三档均 200、零 pageerror、零横向溢出，登录表单可见。
+- 未登录生产账号，未新增/修改/删除任何业务数据。A 石墨现在可在设置页手动选择；当前生产账号仍保持 `notebook-dark`，符合「B 不变、A 可选」。

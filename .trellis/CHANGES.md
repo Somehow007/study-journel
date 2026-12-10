@@ -78,3 +78,4 @@
 - 2026-12-10 | M10 A 石墨 P4：计划/目标详情按概念稿结构落地（完成度圆环横幅、两列目标卡、5 指标格、蓝色打卡日历/每周进度），表单 tint chips；verify+A/B 截图目检+结构探针全过 | → `.trellis/tasks/12-10-m10-a-graphite/prd.md`
 - 2026-12-10 | M10 A 石墨 P5：统计/时光/年度/搜索/设置/登录按概念稿落地，theme-probe 增 P5 结构断言；verify+A/B 截图目检通过，视觉脚本 close/登录主题缓存问题修复 | → `.trellis/tasks/12-10-m10-a-graphite/prd.md`
 - 2026-12-10 | M10 A 石墨完成并归档：完整概念稿可选主题落地（Rail/移动 Tab/全页面结构/表单/登录），A/B 全量各 20 组合截图零错误，theme-probe 主题链路+P6 关键写入交互全过；未部署 | → `.trellis/tasks/archive/2026-12/12-10-m10-a-graphite/prd.md`
+- 2026-12-10 | M10 A 石墨上线：push main 并全量部署 Go+web；部署前 SQLite 快照 journal-pre-m10-graphite-20261210-184912.db + 二进制/前端备份，启动迁移 user_version=3、theme 默认 notebook、生产既有 notebook-dark 不变；公网 /journal 200/auth 401/石墨产物与首帧冒烟全过，未写生产业务数据 | → `.trellis/tasks/archive/2026-12/12-10-m10-graphite-deploy/prd.md`
