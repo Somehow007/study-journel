@@ -63,14 +63,17 @@ async function run(vw, vh, kind, list) {
     await page.screenshot({ path: `${OUT}/impl/${name}-${kind}.png`, fullPage: kind === 'desktop' && !act });
     rows.push([name, kind]); console.log('✓', name, kind);
   }
-  await ctx.close();
+  // close 偶尔会被 Chromium 连接挂住；截图已落盘，close 只给 3s，收尾统一强制退出
+  await Promise.race([ctx.close().catch(() => {}), new Promise((r) => setTimeout(r, 3000))]);
 }
 await run(1440, 960, 'desktop', PAGES);
 await run(390, 844, 'mobile', PAGES.filter(([n]) => MOBILE.includes(n)));
-await browser.close();
 const cell = (src, w) => existsSync(src) ? `<img src="file://${src}" style="width:${w}px">` : `<div style="width:${w}px;color:#999">（概念稿无此图）</div>`;
 writeFileSync(`${OUT}/report.html`, `<!doctype html><meta charset=utf-8><title>${CONCEPT} 视觉对照</title><body style="font:14px sans-serif;background:#ddd">
 ${errs.length ? `<pre style="color:#b00">${errs.join('\n')}</pre>` : '<p>零 pageerror / 零横向溢出</p>'}
 ${rows.map(([n, k]) => { const w = k === 'desktop' ? 720 : 390; return `<h3>${n} · ${k}（左概念 / 右实现）</h3><div style="display:flex;gap:16px;align-items:flex-start">${cell(`${SHOTS}/${n}-${k}.png`, w)}${cell(`${OUT}/impl/${n}-${k}.png`, w)}</div>`; }).join('\n')}`);
 console.log(errs.length ? `问题 ${errs.length} 条：\n${errs.join('\n')}` : '零 pageerror / 零横向溢出');
 console.log(`报告：${OUT}/report.html`);
+// 报告必须先落盘；Chromium close 偶发挂起时不能让验收脚本永远等待
+await Promise.race([browser.close().catch(() => {}), new Promise((r) => setTimeout(r, 3000))]);
+process.exit(errs.length ? 1 : 0);
