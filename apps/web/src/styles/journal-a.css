@@ -2654,3 +2654,7 @@
   [data-theme='journal-graphite'] .ga-settings-page .nb-set-row { grid-template-columns:1fr; gap:9px; align-items:start; }
   [data-theme='journal-graphite'] .ga-settings-page .nb-set-exam { grid-template-columns:1fr; }
 }
+@media (max-width:767px) {
+  [data-theme='journal-graphite'] .ga-dailycard .ga-h i,
+  [data-theme='journal-graphite'] .ga-dist .ga-h i { display:none; }
+}
