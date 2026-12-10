@@ -1,0 +1,56 @@
+/* ============================================================
+ * journal-graphite · A 石墨（SPEC-A.md §1，深色）
+ * 工程仪表盘 / 等宽数字 / 信号橙单一强调色 / 高信息密度
+ * 只定义博客层变量 + journal 专有变量；组件类在 journal-a.css
+ * ============================================================ */
+
+[data-theme='journal-graphite'] {
+  /* 博客层变量映射（SPEC-A §1.1 深色） */
+  --bg-primary: #0D0E10;
+  --bg-secondary: #15171A;
+  --bg-elevated: #15171A;
+  --bg-code: #1B1E22;
+  --bg-accent: #2A1A12;
+  --text-primary: #E9EBEE;
+  --text-secondary: #A3A9B2;
+  --text-muted: #666D77;
+  --text-inverse: #111111;
+  --accent: #FF6A2B;
+  --accent-hover: #FF7F47;
+  --accent-subtle: #2A1A12;
+  --border: #25292E;
+  --border-subtle: #1F2226;
+  --success: #3DDC84;
+  --success-subtle: #3DDC8426;
+  --warning: #F5B53F;
+  --warning-subtle: #F5B53F26;
+  --danger: #F0626B;
+  --danger-subtle: #F0626B26;
+  --info: #5B8CFF;
+  --info-subtle: #5B8CFF26;
+  --shadow-color: rgba(0, 0, 0, 0.24);
+  --shadow-color-md: rgba(0, 0, 0, 0.38);
+
+  /* journal 专有变量（SPEC-A §1.2） */
+  --font-title: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', sans-serif;
+  --font-num: 'SF Mono', 'JetBrains Mono', Menlo, monospace;
+  --card-2: #1B1E22;
+  --subject-math: #5B8CFF;
+  --subject-cs: #2DD4BF;
+  --subject-eng: #F5B53F;
+  --subject-pol: #F0626B;
+  --heat-0: #1B1E22;
+  --heat-1: #3B2418;
+  --heat-2: #7A3A1C;
+  --heat-3: #C4521F;
+  --heat-4: #FF6A2B;
+
+  /* B 组件共享变量在 A 下的等价物；A 专属组件规则会逐步覆盖 nb- 外观 */
+  --rule-dash: #343A41;
+  --margin-line: #FF6A2B;
+  --blue-pen: #5B8CFF;
+  --grid-size: 20px;
+  --nb-hard-shadow: #000000;
+  --nb-desk: #060708;
+  --nb-cover: #15171A;
+}

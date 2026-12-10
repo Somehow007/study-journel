@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useApp } from '../context/AppContext';
 import { useExportData, useStates } from '../lib/queries';
 import { findStateConfig, stateTextColor, type StateConfig } from '../lib/stateUtils';
 import { parseDate, formatDuration } from '../lib/dateUtils';
@@ -81,6 +82,7 @@ function buildMemItems(data: ExportData): MemItem[] {
 
 export default function Memory() {
   const navigate = useNavigate();
+  const { theme } = useApp();
   const now = new Date();
   const [viewYear, setViewYear] = useState(now.getFullYear());
   const [diaryOnly, setDiaryOnly] = useState(readDiaryOnly);
@@ -97,11 +99,11 @@ export default function Memory() {
     const map = new Map<string, StateConfig>();
     const list: JournalState[] = states ?? exportData?.states ?? [];
     for (const s of list) {
-      const cfg = findStateConfig(list, s.id);
+      const cfg = findStateConfig(list, s.id, theme);
       if (cfg) map.set(s.id, cfg);
     }
     return map;
-  }, [states, exportData]);
+  }, [states, exportData, theme]);
 
   const visible = useMemo(
     () => (diaryOnly ? items.filter((r) => r.diary.trim()) : items),
@@ -202,7 +204,7 @@ export default function Memory() {
                     {cfg && (
                       <span
                         className="nb-mem-state"
-                        style={{ color: stateTextColor(cfg) }}
+                        style={{ color: stateTextColor(cfg, theme) }}
                       >
                         {cfg.label}
                       </span>

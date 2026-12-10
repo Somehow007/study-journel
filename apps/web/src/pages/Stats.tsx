@@ -18,7 +18,7 @@ function zheng(n: number): string {
 
 export default function Stats() {
   const navigate = useNavigate();
-  const { dailyGoalMin } = useApp();
+  const { dailyGoalMin, theme } = useApp();
   const now = new Date();
   const [viewYear, setViewYear] = useState(now.getFullYear());
   const [viewMonth, setViewMonth] = useState(now.getMonth());
@@ -45,11 +45,11 @@ export default function Stats() {
     const list: JournalState[] = states ?? [];
     const map = new Map<string, StateConfig>();
     for (const s of list) {
-      const cfg = findStateConfig(list, s.id);
+      const cfg = findStateConfig(list, s.id, theme);
       if (cfg) map.set(s.id, cfg);
     }
     return map;
-  }, [states]);
+  }, [states, theme]);
 
   const today = formatDate(new Date());
 
@@ -268,7 +268,7 @@ export default function Stats() {
                         className="nb-k"
                         style={{
                           width: 90,
-                          color: stateTextColor(cfg),
+                          color: stateTextColor(cfg, theme),
                           fontWeight: 700,
                         }}
                       >

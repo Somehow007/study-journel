@@ -7,6 +7,7 @@ const W = process.env.WEB ?? 'http://localhost:5176/journal';
 const OUT = process.env.OUT ?? '/tmp/sj-visual';
 const GOAL = process.env.GOAL; if (!GOAL) throw new Error('需要 GOAL=<COUNT 目标 id>');
 const CONCEPT = process.env.CONCEPT ?? 'b-notebook';
+const EXPECT_THEME = process.env.THEME ?? '';
 const SHOTS = resolve(process.env.SHOTS ?? `design/concepts-v6/shots/${CONCEPT}`);
 const ONLY = process.env.PAGES ? process.env.PAGES.split(',') : null;
 mkdirSync(`${OUT}/impl`, { recursive: true });
@@ -22,7 +23,7 @@ const PAGES = [
   ['learn-form', `/day/${today}`, async (p) => { await p.getByText(/补一条/).first().click(); await p.waitForTimeout(500); }],
   ['goal-form', '/plan', async (p) => { await p.getByText(/新目标/).first().click(); await p.waitForTimeout(500); }],
 ].filter(([n]) => !ONLY || ONLY.includes(n));
-const MOBILE = ['calendar', 'today', 'plan', 'goal', 'memory', 'stats', 'learn-form'];
+const MOBILE = ['calendar', 'today', 'plan', 'goal', 'memory', 'stats', 'learn-form', 'settings'];
 const errs = [], rows = [];
 async function run(vw, vh, kind, list) {
   // 手机档按触屏设备开 context：命中 (hover: none) 规则，截图与真机一致（桌面悬停态不会混进来）
@@ -33,6 +34,26 @@ async function run(vw, vh, kind, list) {
   await page.locator('input').nth(0).fill(process.env.USER_NAME ?? 'visual');
   await page.locator('input[type=password]').fill(process.env.PASS ?? 'visual1234');
   await page.locator('button[type=submit]').first().click(); await page.waitForTimeout(1800);
+  if (EXPECT_THEME) {
+    const themeState = await page.evaluate(() => ({
+      dataTheme: document.documentElement.dataset.theme ?? '',
+      bg: getComputedStyle(document.documentElement).getPropertyValue('--bg-primary').trim(),
+      card: getComputedStyle(document.documentElement).getPropertyValue('--bg-elevated').trim(),
+      accent: getComputedStyle(document.documentElement).getPropertyValue('--accent').trim(),
+      meta: document.querySelector('meta[name="theme-color"]')?.getAttribute('content') ?? '',
+    }));
+    if (themeState.dataTheme !== `journal-${EXPECT_THEME}`) {
+      errs.push(`${kind} theme data-theme=${themeState.dataTheme}，期望 journal-${EXPECT_THEME}`);
+    }
+    if (EXPECT_THEME === 'graphite') {
+      const want = { bg: '#0D0E10', card: '#15171A', accent: '#FF6A2B', meta: '#0D0E10' };
+      for (const [key, expected] of Object.entries(want)) {
+        if ((themeState[key] ?? '').toLowerCase() !== expected.toLowerCase()) {
+          errs.push(`${kind} graphite token ${key}=${themeState[key]}，期望 ${expected}`);
+        }
+      }
+    }
+  }
   for (const [name, path, act] of list) {
     await page.goto(W + path, { waitUntil: 'networkidle' }); await page.waitForTimeout(800);
     if (act) await act(page);

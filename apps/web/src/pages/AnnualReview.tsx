@@ -1,6 +1,7 @@
 import { useState, useMemo, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useExportData } from '../lib/queries';
+import { useApp } from '../context/AppContext';
 import { findStateConfig, type StateConfig } from '../lib/stateUtils';
 import { countStreak, todayLocal } from '../lib/domain';
 import { QueryEmpty, QueryError, QueryLoading } from '../components/QueryState';
@@ -167,6 +168,7 @@ function HeatMonth({
 }
 
 export default function AnnualReview() {
+  const { theme } = useApp();
   const [searchParams] = useSearchParams();
   const now = new Date();
   const initialYear = parseInt(searchParams.get('year') ?? '') || now.getFullYear();
@@ -189,11 +191,11 @@ export default function AnnualReview() {
   const cfgMap = useMemo(() => {
     const map = new Map<string, StateConfig>();
     for (const s of stateList) {
-      const cfg = findStateConfig(stateList, s.id);
+      const cfg = findStateConfig(stateList, s.id, theme);
       if (cfg) map.set(s.id, cfg);
     }
     return map;
-  }, [stateList]);
+  }, [stateList, theme]);
 
   const topStateCfg = stats?.topStateId ? cfgMap.get(stats.topStateId) : undefined;
   const hasData = (stats?.totalDays ?? 0) > 0;

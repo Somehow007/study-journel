@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useApp } from '../context/AppContext';
 import { stateTextColor, useStateConfigs } from '../lib/stateUtils';
 import { formatDate, getCalendarDays } from '../lib/dateUtils';
 import { WEEKDAY_LABELS } from '../lib/constants';
@@ -24,6 +25,7 @@ interface CalGridProps {
  */
 export default function CalGrid({ period, marks, highlightDate, heightClass = 'h72' }: CalGridProps) {
   const navigate = useNavigate();
+  const { theme } = useApp();
   const year = Number(period.slice(0, 4));
   const month = Number(period.slice(5, 7)); // 1-based
   const stateConfigs = useStateConfigs();
@@ -75,7 +77,7 @@ export default function CalGrid({ period, marks, highlightDate, heightClass = 'h
             {cfg && !isFuture && (
               <span
                 className="nb-cal-state"
-                style={{ color: stateTextColor(cfg) }}
+                style={{ color: stateTextColor(cfg, theme) }}
                 title={cfg.label}
               >
                 {cfg.label}

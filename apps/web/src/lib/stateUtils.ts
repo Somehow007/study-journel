@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { useStates } from './queries';
 import { useApp } from '../context/AppContext';
-import type { ThemeId } from './theme';
+import { isThemeDark, themeConcept, type ThemeId } from './theme';
 import type { JournalState } from './types/api';
 
 /** 深色模式三档色（由主色派生） */
@@ -61,6 +61,7 @@ export function generateMoodPalette(solid: string): {
 
 /** SPEC-B §2 内置态精确调色板：concept → builtinKey → 明暗两套 ink/tint/dark */
 interface StatePaletteSpec {
+  solid: string;
   ink: string;
   tint: string;
   dark: StateDarkColors;
@@ -68,30 +69,34 @@ interface StatePaletteSpec {
 
 const CONCEPT_STATE_PALETTES: Record<string, Record<string, StatePaletteSpec>> = {
   notebook: {
-    inspired: { ink: '#9C2814', tint: '#F8E1DB', dark: { solid: '#FF7A5C', ink: '#FFC2B3', tint: '#3A1F1A' } },
-    happy: { ink: '#8A3C10', tint: '#F7E6D8', dark: { solid: '#F29A5E', ink: '#F8D2B5', tint: '#38261A' } },
-    calm: { ink: '#163A78', tint: '#DEE6F4', dark: { solid: '#7FA2E6', ink: '#C9D7F4', tint: '#1C2740' } },
-    tired: { ink: '#5C616B', tint: '#ECEBE6', dark: { solid: '#8A92A2', ink: '#C9CDD5', tint: '#252B38' } },
-    anxious: { ink: '#7A540C', tint: '#F4EAD2', dark: { solid: '#E0B356', ink: '#F1DCAE', tint: '#352C18' } },
-    sad: { ink: '#403D63', tint: '#E6E4EF', dark: { solid: '#A29DD6', ink: '#D3D0EE', tint: '#262438' } },
+    inspired: { solid: '#D23B22', ink: '#9C2814', tint: '#F8E1DB', dark: { solid: '#FF7A5C', ink: '#FFC2B3', tint: '#3A1F1A' } },
+    happy: { solid: '#C2571A', ink: '#8A3C10', tint: '#F7E6D8', dark: { solid: '#F29A5E', ink: '#F8D2B5', tint: '#38261A' } },
+    calm: { solid: '#1E4FA3', ink: '#163A78', tint: '#DEE6F4', dark: { solid: '#7FA2E6', ink: '#C9D7F4', tint: '#1C2740' } },
+    tired: { solid: '#8D919A', ink: '#5C616B', tint: '#ECEBE6', dark: { solid: '#8A92A2', ink: '#C9CDD5', tint: '#252B38' } },
+    anxious: { solid: '#B07A12', ink: '#7A540C', tint: '#F4EAD2', dark: { solid: '#E0B356', ink: '#F1DCAE', tint: '#352C18' } },
+    sad: { solid: '#5E5A8C', ink: '#403D63', tint: '#E6E4EF', dark: { solid: '#A29DD6', ink: '#D3D0EE', tint: '#262438' } },
+  },
+  // SPEC-A §2：graphite 本轮只有深色，dark.* 是实际使用档；ink/tint 保留给未来 light 变体
+  graphite: {
+    inspired: { solid: '#F05A1A', ink: '#9A3510', tint: '#FFEDE4', dark: { solid: '#FF6A2B', ink: '#FFC4A8', tint: '#2A1A12' } },
+    happy: { solid: '#16A34A', ink: '#0F6B32', tint: '#E3F6EA', dark: { solid: '#3DDC84', ink: '#B5F0CF', tint: '#13281C' } },
+    calm: { solid: '#3B6FE0', ink: '#22468F', tint: '#E6EEFD', dark: { solid: '#5B8CFF', ink: '#C2D4FF', tint: '#141D33' } },
+    tired: { solid: '#6B7280', ink: '#3F444C', tint: '#EEEFF1', dark: { solid: '#8B93A1', ink: '#D0D4DA', tint: '#1E2127' } },
+    anxious: { solid: '#D97706', ink: '#8A4B04', tint: '#FDF1DE', dark: { solid: '#F5B53F', ink: '#FBE0A8', tint: '#2B2210' } },
+    sad: { solid: '#7C5CE6', ink: '#4B3596', tint: '#EFEAFD', dark: { solid: '#9B7BFF', ink: '#D6CAFF', tint: '#1F1833' } },
   },
 };
 
-/** theme → 概念键（notebook-dark → notebook），调色板按概念查 */
-function conceptOf(theme: ThemeId): string {
-  return theme.replace(/-dark$/, '');
-}
-
 export function stateToConfig(s: JournalState, theme: ThemeId = 'notebook'): StateConfig {
   const spec = s.builtinKey
-    ? CONCEPT_STATE_PALETTES[conceptOf(theme)]?.[s.builtinKey]
+    ? CONCEPT_STATE_PALETTES[themeConcept(theme)]?.[s.builtinKey]
     : undefined;
   if (spec) {
     return {
       id: s.id,
       builtinKey: s.builtinKey,
       label: s.label,
-      color: s.color,
+      color: spec.solid,
       polarity: s.polarity,
       ink: spec.ink,
       tint: spec.tint,
@@ -111,8 +116,19 @@ export function stateToConfig(s: JournalState, theme: ThemeId = 'notebook'): Sta
   };
 }
 
-/** B 格纸：状态文字色按极性——积极/中性=红笔，消极=浅墨（SPEC-B §2）。A/C 主题接入时在此分支。 */
-export function stateTextColor(cfg: Pick<StateConfig, 'polarity'> | null | undefined): string {
+/**
+ * 状态文字色：
+ * - B 格纸：按极性——积极/中性=红笔，消极=浅墨（SPEC-B §2）
+ * - A 石墨：使用状态自身主题色；graphite 是深色，取 dark.solid（SPEC-A §2）
+ */
+export function stateTextColor(
+  cfg: Pick<StateConfig, 'polarity' | 'color' | 'dark'> | null | undefined,
+  theme: ThemeId = 'notebook',
+): string {
+  if (themeConcept(theme) === 'graphite') {
+    if (!cfg) return 'var(--ink-soft)';
+    return isThemeDark(theme) ? cfg.dark.solid : cfg.color;
+  }
   return cfg != null && cfg.polarity < 0 ? 'var(--ink-faint)' : 'var(--brand)';
 }
 

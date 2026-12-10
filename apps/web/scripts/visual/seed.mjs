@@ -18,6 +18,12 @@ await req('POST', '/auth/login', { username: process.env.USER_NAME ?? 'visual', 
 const ex = new Date(Y + 1, 11, 18);
 await req('PATCH', '/settings', { examName: `${Y + 1} 考研初试`, examDate: `${ex.getFullYear()}-12-18`, theme: process.env.THEME ?? 'notebook' });
 const S = Object.fromEntries((await req('GET', '/subjects')).map((s) => [s.name, s.id]));
+if ((process.env.THEME ?? '') === 'graphite') {
+  // A 概念稿的科目色与 B 默认种子不同；只改一次性视觉库，便于截图对照 SPEC-A
+  for (const [name, color] of Object.entries({ 数学一: '#5B8CFF', 408: '#2DD4BF', 英语一: '#F5B53F', 政治: '#F0626B' })) {
+    await req('PATCH', `/subjects/${S[name]}`, { color });
+  }
+}
 const ST = Object.fromEntries((await req('GET', '/states')).map((s) => [s.builtinKey, s.id]));
 const k = { math: S['数学一'], cs: S['408'], eng: S['英语一'], pol: S['政治'] };
 const st = ['calm','inspired','tired','happy','inspired','anxious','calm','inspired','happy','tired','inspired','sad','calm','happy','inspired'];

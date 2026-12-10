@@ -57,7 +57,7 @@ CREATE TABLE setting (
   week_starts_on  INTEGER NOT NULL DEFAULT 1,   -- 1=周一
   focus_min       INTEGER NOT NULL DEFAULT 50,
   break_min       INTEGER NOT NULL DEFAULT 10,
-  theme           TEXT NOT NULL DEFAULT 'graphite',  -- graphite|notebook|midnight(+ -light/-dark)
+  theme           TEXT NOT NULL DEFAULT 'notebook',  -- notebook|notebook-dark|graphite|midnight(+ -light/-dark)；0003 起默认 B
   updated_at      INTEGER NOT NULL
 );
 

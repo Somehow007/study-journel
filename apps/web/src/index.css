@@ -1,5 +1,6 @@
 @import './styles/themes/tokens.css';
 @import './styles/themes/journal-notebook.css';
+@import './styles/themes/journal-graphite.css';
 @import './styles/journal-b.css';
 
 @tailwind base;

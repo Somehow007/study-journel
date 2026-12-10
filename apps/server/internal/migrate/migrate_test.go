@@ -38,8 +38,8 @@ func TestUpAppliesBundledMigrationsIdempotently(t *testing.T) {
 	if err := Up(sqlDB, migrations.FS); err != nil {
 		t.Fatalf("second Up: %v", err)
 	}
-	if got := userVersion(t, sqlDB); got != 2 {
-		t.Fatalf("user_version = %d, want 2", got)
+	if got := userVersion(t, sqlDB); got != 3 {
+		t.Fatalf("user_version = %d, want 3", got)
 	}
 
 	for _, table := range []string{
@@ -71,8 +71,68 @@ func TestUpAppliesBundledMigrationsIdempotently(t *testing.T) {
 	if err := sqlDB.QueryRow("SELECT theme FROM setting WHERE user_id='u1'").Scan(&theme); err != nil {
 		t.Fatalf("read setting: %v", err)
 	}
-	if theme != "graphite" {
-		t.Fatalf("theme = %q, want graphite", theme)
+	if theme != "notebook" {
+		t.Fatalf("theme = %q, want notebook", theme)
+	}
+}
+
+// 0003：历史默认 graphite 在 M6 期间实际显示为 notebook，迁移时必须保持这个用户可见结果；
+// 已显式选择的主题（如 notebook-dark）不能被覆盖。
+func TestThemeMigrationKeepsVisibleNotebookDefault(t *testing.T) {
+	sqlDB := openTempDB(t)
+	one, err := migrations.FS.ReadFile("0001_init.sql")
+	if err != nil {
+		t.Fatalf("read 0001: %v", err)
+	}
+	two, err := migrations.FS.ReadFile("0002_v3.sql")
+	if err != nil {
+		t.Fatalf("read 0002: %v", err)
+	}
+	partial := fstest.MapFS{
+		"0001_init.sql": {Data: one},
+		"0002_v3.sql":   {Data: two},
+	}
+	if err := Up(sqlDB, partial); err != nil {
+		t.Fatalf("Up to v2: %v", err)
+	}
+	if _, err := sqlDB.Exec(
+		"INSERT INTO user (id, username, password_hash, created_at) VALUES ('u1','alice','h',1),('u2','bob','h',1)",
+	); err != nil {
+		t.Fatalf("insert users: %v", err)
+	}
+	if _, err := sqlDB.Exec("INSERT INTO setting (user_id, updated_at) VALUES ('u1', 1)"); err != nil {
+		t.Fatalf("insert legacy default setting: %v", err)
+	}
+	if _, err := sqlDB.Exec(
+		"INSERT INTO setting (user_id, theme, updated_at) VALUES ('u2', 'notebook-dark', 1)",
+	); err != nil {
+		t.Fatalf("insert explicit dark setting: %v", err)
+	}
+
+	if err := Up(sqlDB, migrations.FS); err != nil {
+		t.Fatalf("Up to v3: %v", err)
+	}
+	themes := map[string]string{}
+	rows, err := sqlDB.Query("SELECT user_id, theme FROM setting ORDER BY user_id")
+	if err != nil {
+		t.Fatalf("read settings: %v", err)
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var uid, theme string
+		if err := rows.Scan(&uid, &theme); err != nil {
+			t.Fatalf("scan setting: %v", err)
+		}
+		themes[uid] = theme
+	}
+	if err := rows.Err(); err != nil {
+		t.Fatalf("iterate settings: %v", err)
+	}
+	if themes["u1"] != "notebook" {
+		t.Fatalf("legacy default theme = %q, want notebook", themes["u1"])
+	}
+	if themes["u2"] != "notebook-dark" {
+		t.Fatalf("explicit theme = %q, want notebook-dark", themes["u2"])
 	}
 }
 

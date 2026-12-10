@@ -11,11 +11,13 @@
     <script>
       ;(function () {
         var t = localStorage.getItem('study-journal-theme') || 'notebook'
-        if (t !== 'notebook' && t !== 'notebook-dark') t = 'notebook'
+        if (t !== 'notebook' && t !== 'notebook-dark' && t !== 'graphite') t = 'notebook'
         document.documentElement.setAttribute('data-theme', 'journal-' + t)
-        var d = t === 'notebook-dark'
+        var d = t === 'notebook-dark' || t === 'graphite'
         document.documentElement.classList.toggle('dark', d)
         document.documentElement.style.colorScheme = d ? 'dark' : 'light'
+        var themeColor = t === 'graphite' ? '#0D0E10' : d ? '#141B29' : '#F3F1EA'
+        document.querySelector('meta[name="theme-color"]').setAttribute('content', themeColor)
       })()
     </script>
     <div id="root"></div>

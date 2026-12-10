@@ -18,7 +18,7 @@ function zheng(n: number): string {
 
 export default function MonthView() {
   const navigate = useNavigate();
-  const { currentMonth, setCurrentMonth, dailyGoalMin } = useApp();
+  const { currentMonth, setCurrentMonth, dailyGoalMin, theme } = useApp();
   const { year, month } = currentMonth;
 
   const period = formatPeriod(year, month);
@@ -195,7 +195,7 @@ export default function MonthView() {
         <div className="nb-sec">状态图例</div>
         {allStates.map((cfg) => (
           <div className="nb-legend" key={cfg.id}>
-            <span style={{ color: stateTextColor(cfg) }}>{cfg.label}</span>
+            <span style={{ color: stateTextColor(cfg, theme) }}>{cfg.label}</span>
             <span className="nb-zheng" style={{ fontSize: 14 }}>
               {zheng(stateCounts.get(cfg.id) ?? 0) || '—'}
             </span>
