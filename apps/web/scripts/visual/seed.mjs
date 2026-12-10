@@ -16,7 +16,7 @@ const shiftMonth = (k) => { const t = new Date(Y, M - 1 + k, 1); return [t.getFu
 
 await req('POST', '/auth/login', { username: process.env.USER_NAME ?? 'visual', password: process.env.PASS ?? 'visual1234' });
 const ex = new Date(Y + 1, 11, 18);
-await req('PATCH', '/settings', { examName: `${Y + 1} 考研初试`, examDate: `${ex.getFullYear()}-12-18`, theme: 'notebook' });
+await req('PATCH', '/settings', { examName: `${Y + 1} 考研初试`, examDate: `${ex.getFullYear()}-12-18`, theme: process.env.THEME ?? 'notebook' });
 const S = Object.fromEntries((await req('GET', '/subjects')).map((s) => [s.name, s.id]));
 const ST = Object.fromEntries((await req('GET', '/states')).map((s) => [s.builtinKey, s.id]));
 const k = { math: S['数学一'], cs: S['408'], eng: S['英语一'], pol: S['政治'] };

@@ -1,0 +1,141 @@
+# 12-10 M10：A 石墨主题落地（完整概念稿）
+
+## 问题 / 目标
+
+在 **B 格纸保持现状不被破坏** 的前提下，把 `design/concepts-v6` 中的 **A 石墨 Graphite** 实现为真正可选主题：设置页可选择、服务端 `setting.theme` 持久化、刷新保持；最终目标是完整概念稿口径（不是简单换色），包括 Rail 外壳、页面结构适配和 A 特色信息模块。
+
+owner 已拍板（2026-12-10）：
+
+1. 范围 = **完整 A 概念稿**。
+2. 本轮 **先只做深色**（`graphite`）；`graphite-light` 后续单独补。
+3. 历史默认 `theme='graphite'` 按最佳建议处理：**迁移为 `notebook`**，因为该值在当前线上实际显示为 B；A 只有用户显式选择后才启用。
+
+不部署、不碰生产，除非 owner 后续明确要求。
+
+## 关键事实 / 风险
+
+- A 与 B 不只是 token 差异：B 是顶部导航 + 对开书页；A 是左侧 64px Rail + 顶部 crumb/search + 深色仪表盘卡片 + 高信息密度布局。
+- 现有页面结构大量硬编码 `nb-book/nb-page/nb-gridbg`；A 需要主题条件外壳与页面结构适配，不能仅加 CSS 变量。
+- `scripts/visual.sh` / `apps/web/scripts/visual/{seed,shot}.mjs` 目前写死 B：seed 固定 `theme:'notebook'`、对照图固定 `shots/b-notebook`；必须先参数化。
+- `apps/server/db/migrations/0001_init.sql` 的 setting 默认是 `theme TEXT NOT NULL DEFAULT 'graphite'`；M6 前端把未知 `graphite` 回落为 `notebook`。若直接识别 `graphite`，历史未选主题用户会突然从 B 变 A，违反“B 不变”。
+- `isThemeDark` 当前靠 `id.includes('dark')`；但 A 的深色 id 是 `graphite`，必须改为元数据/显式集合。
+- 现有 `stateTextColor` 是 B 的极性红笔规则；A 需要按 SPEC-A 使用状态自身颜色/深色 token。
+- A 浅色变体在 SPEC 中有 token，但概念截图均为深色；本轮不做浅色。
+
+## 消费点（命中 AGENTS §2.2/2.3，已 rg 核对）
+
+### 主题契约与首帧
+
+- `apps/web/src/lib/theme.ts`：`ThemeId`、`THEME_REGISTRY`、`isThemeDark`、`resolveThemeId`、`applyTheme`、`pairedThemeId`。
+- `apps/web/src/context/AppContext.tsx`：主题 state、服务端 settings 同步、setTheme/toggleTheme、storage 监听。
+- `apps/web/index.html`：pre-paint 脚本白名单与 dark class。
+- `apps/web/src/pages/Settings.tsx`：`THEME_PICKER_ITEMS` / `getThemeMeta`。
+- `apps/web/src/index.css`：主题 css import、`.journal-sheet-panel` 等共享组件变量。
+
+### 数据模型 / 迁移
+
+- `apps/server/db/migrations/0001_init.sql`：历史默认值来源。
+- 新增 `apps/server/db/migrations/0003_theme_default_notebook.sql`：新库默认改 `notebook`，存量默认 `graphite` 归正为 `notebook`。
+- `apps/server/internal/migrate/migrate_test.go`：默认值断言需要同步。
+- `docs/data-model.md`：`theme` 注释/默认值需要同步。
+
+### 状态/颜色展示
+
+- `apps/web/src/lib/stateUtils.ts`：`CONCEPT_STATE_PALETTES`、`conceptOf`、`stateToConfig`、`stateTextColor`。
+- `stateTextColor` 消费方：`pages/Memory.tsx`、`pages/MonthView.tsx`、`pages/Stats.tsx`。
+
+### 外壳与全局组件
+
+- `apps/web/src/components/Layout.tsx`
+- `apps/web/src/components/NotebookNav.tsx`（B 外壳保持）；新增/拆分 A 外壳组件。
+- `apps/web/src/components/BottomNav.tsx`
+- `apps/web/src/components/Sheet.tsx`、`components/ui/ConfirmDialog.tsx`、`components/QueryState.tsx`、各表单弹层。
+
+### 页面
+
+- `pages/TodayDetail.tsx`、`MonthView.tsx`、`PlanView.tsx`、`GoalDetail.tsx`、`Stats.tsx`、`Memory.tsx`、`AnnualReview.tsx`、`Search.tsx`、`Settings.tsx`、`components/LoginPage.tsx`
+- 表单：`LearningFormModal.tsx`、`GoalFormModal.tsx`、`GoalCompleteSheet.tsx`、`StateEditModal.tsx`、`SubjectEditModal.tsx`、`PasswordEditModal.tsx`
+
+### 视觉验收
+
+- `scripts/visual.sh`
+- `apps/web/scripts/visual/seed.mjs`
+- `apps/web/scripts/visual/shot.mjs`
+- 对照源：`design/concepts-v6/shots/a-graphite/`、`SPEC-A.md`
+
+## 方案（分阶段；每期独立验证、独立提交）
+
+### P0 任务卡 + 视觉验收基线
+
+- 本 prd 建档。
+- 参数化视觉脚本：`CONCEPT=a-graphite|b-notebook`、`THEME=...`、报告标题/目录按概念区分。
+- 跑当前 B 基线截图，作为后续回归对照。
+
+验收：`verify.sh` 绿；默认 `./scripts/visual.sh` 仍跑 B；A 参数能生成报告；亲自打开报告和关键截图检查。
+
+### P1 主题契约 + 迁移 + token + 设置页可选
+
+- 新增 `journal-graphite.css`（SPEC-A §1 深色 token）。
+- 扩展 theme registry/cache/pre-paint；`graphite` 深色判断走显式元数据。
+- 新增迁移：默认 `notebook`；存量 `graphite` → `notebook`。
+- `stateUtils` 增加 A 状态调色板，状态文字色按主题分支。
+- Settings 外观出现 A；视觉 seed 支持 A。
+
+验收：选择 A 后 `data-theme="journal-graphite"`、刷新保持、服务端保存；computed style 抽查 SPEC 色值；B token 不变；迁移测试绿。
+
+### P2 A 外壳 + 全局原子组件
+
+- A 桌面：左侧 64px Rail + 顶部 crumb/search 样式；手机：石墨 Tab/页头。
+- 新增 `journal-a.css`，只作用于 `[data-theme='journal-graphite']`。
+- 全局原子换装：card/button/chip/input/checkbox/progress/modal/sheet/dialog/QueryState。
+- 中间态允许仍是 B 页面结构 + A 皮肤。
+
+验收：所有路由 A 下可打开可操作；1440/390 零 pageerror/零横向溢出；外壳符合 Rail/激活态；B 回归无误伤。
+
+### P3 今日 + 日历
+
+- 今日：倒计时卡 / 今日环 / 本周柱；学习记录 + 状态想法｜待办 + 月目标；近 26 周热力条。
+- 日历：标题 + 4 KPI + 7 列大日历卡 + 底部图例说明。
+
+验收：对照 `today/calendar` desktop+mobile 截图逐项目检；真实 API 数据；交互不退化；零 pageerror/零溢出。
+
+### P4 计划 + 目标详情 + 表单
+
+- 计划：完成度横幅、两列目标卡、COUNT 三统计块、CHECKLIST 子任务、结转虚线横幅。
+- 目标详情：面包屑、5 指标格、打卡日历/每周进度/备注。
+- `learn-form/goal-form/goal-complete` 按 A modal/sheet 规则换装。
+
+验收：对照 `plan/goal/learn-form/goal-form` 截图；新建/编辑/打卡/子任务完成/取消/删除/结转交互不退化。
+
+### P5 统计 + 时光 + 年度 + 搜索 + 设置 + 登录
+
+- 统计：4 KPI、每日柱状图、学科分布、状态分布。
+- 时光：左侧月份索引 + 右侧竖线时间轴。
+- 年度：4 KPI、年度热力、月柱、学科分布。
+- 搜索：大输入框、类型 chips、结果行、高亮。
+- 设置：卡片式分节，左 240px 标题说明。
+- 登录：无外壳居中卡片。
+
+验收：对照 A 概念稿逐页检查；搜索过滤、导出导入、科目/状态管理、改密、退出登录不退化。
+
+### P6 全量还原度评审 + B 回归 + 收尾
+
+- 完整矩阵：A/B × 12 桌面页 × 手机重点页，1440/390。
+- 逐张打开报告和实现截图目检；必修项修完再跑一轮。
+- 更新 `docs/MAP.md`、`docs/roadmap.md`、本 prd、`.trellis/CHANGES.md`。
+
+最终门槛：`./scripts/verify.sh` 全绿；视觉脚本全量零 pageerror/零横向溢出；A 全页面截图逐张看过；B 无意外回归；主题选择→服务端保存→刷新保持→首帧不闪错主题。
+
+## 每阶段自检纪律
+
+1. 每阶段完成后先跑 `./scripts/verify.sh`。
+2. 再跑对应页面的视觉截图；至少看 1440 与 390。
+3. 必须打开生成的 PNG/report 目检，不允许只看脚本输出。
+4. 同时跑受影响页面的 B 回归截图，确认 B 不被误伤。
+5. 偏差写进本 prd 进度日志；必修项修完才进入下一阶段。
+6. 一次 commit 一个关注点；commit message 不写 Co-authored-by。
+
+## 进度日志
+
+- 2026-12-10 开工：owner 拍板完整 A 概念稿、先深色、历史默认迁移为 notebook；prd 建档。
+- 2026-12-10 **P0 完成（未提交）**：`visual.sh` 支持 `CONCEPT/THEME`（默认仍 B；A/C 可按概念推断主题），`seed.mjs` 主题 env 化，`shot.mjs` 对照目录与报告标题按概念区分；`./scripts/verify.sh` 绿；B 基线 `settings,today,calendar` 跑通（`/tmp/sj-visual.NY93z7/report.html`，零 pageerror/零横向溢出，已看 today-desktop/calendar-mobile）；A 参数冒烟 `CONCEPT=a-graphite ./scripts/visual.sh settings` 跑通并正确引用 A 对照图（当前实现仍是 B 回落，符合预期）。

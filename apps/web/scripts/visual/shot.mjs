@@ -6,7 +6,8 @@ import { resolve } from 'node:path';
 const W = process.env.WEB ?? 'http://localhost:5176/journal';
 const OUT = process.env.OUT ?? '/tmp/sj-visual';
 const GOAL = process.env.GOAL; if (!GOAL) throw new Error('需要 GOAL=<COUNT 目标 id>');
-const SHOTS = resolve(process.env.SHOTS ?? 'design/concepts-v6/shots/b-notebook');
+const CONCEPT = process.env.CONCEPT ?? 'b-notebook';
+const SHOTS = resolve(process.env.SHOTS ?? `design/concepts-v6/shots/${CONCEPT}`);
 const ONLY = process.env.PAGES ? process.env.PAGES.split(',') : null;
 mkdirSync(`${OUT}/impl`, { recursive: true });
 // 浏览器：PW_CHROMIUM_PATH > 本机 Chrome（与 design/concepts-v6/shot.mjs 同口径）> playwright 自带
@@ -47,7 +48,7 @@ await run(1440, 960, 'desktop', PAGES);
 await run(390, 844, 'mobile', PAGES.filter(([n]) => MOBILE.includes(n)));
 await browser.close();
 const cell = (src, w) => existsSync(src) ? `<img src="file://${src}" style="width:${w}px">` : `<div style="width:${w}px;color:#999">（概念稿无此图）</div>`;
-writeFileSync(`${OUT}/report.html`, `<!doctype html><meta charset=utf-8><title>B 视觉对照</title><body style="font:14px sans-serif;background:#ddd">
+writeFileSync(`${OUT}/report.html`, `<!doctype html><meta charset=utf-8><title>${CONCEPT} 视觉对照</title><body style="font:14px sans-serif;background:#ddd">
 ${errs.length ? `<pre style="color:#b00">${errs.join('\n')}</pre>` : '<p>零 pageerror / 零横向溢出</p>'}
 ${rows.map(([n, k]) => { const w = k === 'desktop' ? 720 : 390; return `<h3>${n} · ${k}（左概念 / 右实现）</h3><div style="display:flex;gap:16px;align-items:flex-start">${cell(`${SHOTS}/${n}-${k}.png`, w)}${cell(`${OUT}/impl/${n}-${k}.png`, w)}</div>`; }).join('\n')}`);
 console.log(errs.length ? `问题 ${errs.length} 条：\n${errs.join('\n')}` : '零 pageerror / 零横向溢出');
