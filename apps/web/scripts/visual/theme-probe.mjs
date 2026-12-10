@@ -196,6 +196,88 @@ await page.waitForTimeout(700);
 const settingsRows = await page.locator('.ga-settings-page .nb-set-row').count();
 if (settingsRows < 6) errs.push(`P5 设置卡片行=${settingsRows}，期望 >=6`);
 
+// P6 交互冒烟：在一次性临时库中真实走一遍关键写入链路（结构截图已完成，不影响报告）。
+try {
+  // 新增/编辑学习记录
+  await page.goto(`${W}/day/${today}`, { waitUntil: 'networkidle' });
+  await page.waitForTimeout(700);
+  await page.getByText(/\+ 记一条|\+ 补一条/).first().click();
+  let dlg = page.locator('[role=dialog][aria-label="补一条学习"]').last();
+  await dlg.locator('.nb-chip').first().click();
+  await dlg.locator('input[placeholder="留空则用科目名"]').fill('交互冒烟学习');
+  await dlg.getByRole('button', { name: '记下', exact: true }).click();
+  await page.waitForTimeout(1200);
+  if (!(await page.locator('.ga-learn-card').textContent())?.includes('交互冒烟学习')) errs.push('P6 新增学习记录未出现在今日卡');
+
+  await page.locator('.ga-rowtext', { hasText: '交互冒烟学习' }).first().click();
+  dlg = page.locator('[role=dialog][aria-label="编辑学习记录"]').last();
+  await dlg.locator('input[placeholder="留空则用科目名"]').fill('交互冒烟学习·改');
+  await dlg.getByRole('button', { name: '保存', exact: true }).click();
+  await page.waitForTimeout(1200);
+  if (!(await page.locator('.ga-learn-card').textContent())?.includes('交互冒烟学习·改')) errs.push('P6 编辑学习记录未生效');
+
+  // 新建 COUNT 目标 → 今日打卡 → 取消打卡 → 结转 → 删除
+  await page.goto(`${W}/plan`, { waitUntil: 'networkidle' });
+  await page.waitForTimeout(700);
+  await page.getByText(/\+ 新建目标|\+ 新目标/).first().click();
+  dlg = page.locator('[role=dialog][aria-label="立一个月目标"]').last();
+  await dlg.locator('input.nb-field').first().fill('交互冒烟目标');
+  await dlg.getByRole('button', { name: '立下', exact: true }).click();
+  await page.waitForTimeout(1500);
+  if (!page.url().includes('/plan/') || !(await page.locator('h1').textContent())?.includes('交互冒烟目标')) errs.push(`P6 新建目标后未进入详情：${page.url()}`);
+
+  await page.locator('.ga-goalhead button.primary').click();
+  dlg = page.locator('[role=dialog][aria-label="记下完成"]').last();
+  await dlg.locator('input.nb-field.num').first().fill('3');
+  await dlg.getByRole('button', { name: '完成', exact: true }).click();
+  await page.waitForTimeout(1300);
+  const doneAfterCheckin = await page.locator('.ga-checkcal .cell.today').evaluate((el) => el.classList.contains('done'));
+  if (!doneAfterCheckin) errs.push('P6 COUNT 今日打卡后 today 格未标记 done');
+
+  await page.locator('.ga-checkcal .cell.today').click();
+  const confirm = page.locator('[role=dialog][aria-label="取消打卡"]').last();
+  await confirm.getByRole('button', { name: '取消打卡', exact: true }).click();
+  await page.waitForTimeout(1200);
+  const doneAfterCancel = await page.locator('.ga-checkcal .cell.today').evaluate((el) => el.classList.contains('done'));
+  if (doneAfterCancel) errs.push('P6 COUNT 取消打卡后 today 格仍为 done');
+
+  const beforeCarryUrl = page.url();
+  await page.getByRole('button', { name: '结转下月', exact: true }).click();
+  await page.waitForTimeout(1500);
+  if (page.url() === beforeCarryUrl || !page.url().includes('/plan/')) errs.push('P6 结转下月未进入新目标详情');
+  await page.locator('button[aria-label="删除目标"]').click();
+  const delConfirm = page.locator('[role=dialog][aria-label="删除目标"]').last();
+  await delConfirm.getByRole('button', { name: '删除', exact: true }).click();
+  await page.waitForTimeout(1400);
+  if (!page.url().endsWith('/plan')) errs.push(`P6 删除目标后未回到计划页：${page.url()}`);
+
+  // CHECKLIST 子任务完成/取消（无论种子首项初始状态如何，都双向翻转一次）
+  await page.goto(`${W}/plan`, { waitUntil: 'networkidle' });
+  await page.waitForTimeout(800);
+  await page.locator('.ga-goalcard.checklist .ga-goaltop a').first().click();
+  await page.waitForTimeout(1000);
+  const box = page.locator('.ga-taskrow .nb-box').first();
+  const initiallyDone = await box.evaluate((el) => el.classList.contains('on'));
+  await page.locator('.ga-taskrow .nb-taskcheck').first().click();
+  if (!initiallyDone) {
+    dlg = page.locator('[role=dialog][aria-label="记下完成"]').last();
+    await dlg.getByRole('button', { name: '完成', exact: true }).click();
+  }
+  await page.waitForTimeout(1200);
+  const flipped = await box.evaluate((el) => el.classList.contains('on'));
+  if (flipped === initiallyDone) errs.push('P6 子任务首次翻转未生效');
+  await page.locator('.ga-taskrow .nb-taskcheck').first().click();
+  if (!flipped) {
+    dlg = page.locator('[role=dialog][aria-label="记下完成"]').last();
+    await dlg.getByRole('button', { name: '完成', exact: true }).click();
+  }
+  await page.waitForTimeout(1200);
+  const restored = await box.evaluate((el) => el.classList.contains('on'));
+  if (restored !== initiallyDone) errs.push('P6 子任务反向翻转未生效');
+} catch (err) {
+  errs.push(`P6 交互冒烟异常：${err instanceof Error ? err.message : String(err)}`);
+}
+
 await page.setViewportSize({ width: 390, height: 844 });
 await page.goto(`${W}/day/${today}`, { waitUntil: 'networkidle' });
 await page.waitForTimeout(800);
@@ -226,4 +308,4 @@ if (errs.length) {
   console.error(`theme-probe 失败 ${errs.length} 条：\n${errs.join('\n')}`);
   process.exit(1);
 }
-console.log('theme-probe ✓ 主题链路 / 桌面 Rail / 快捷键 / P3 今日日历 / P4 计划目标 / P5 页面结构 / 手机 Tab');
+console.log('theme-probe ✓ 主题链路 / 桌面 Rail / 快捷键 / P3 今日日历 / P4 计划目标 / P5 页面结构 / P6 交互 / 手机 Tab');
